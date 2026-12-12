@@ -417,10 +417,10 @@ function render(){
  // bench-wise list
  let bw='';data.forEach(d=>{if(!d.n)return;const r=d.r;let tr='';
   const order=[];for(let i=0;i<r.L;i++)order.push([0,i]);for(let i=0;i<r.R;i++)order.push([1,i]);
-  order.forEach(([c,row])=>{const b=r.grid[c][row];const cells=b.map(s=>s&&G[s[0]].on?`<b>${esc(G[s[0]].label)}</b> ${esc(s[1])}`:'—');if(cells.every(x=>x==='—'))return;
+  order.forEach(([c,row])=>{const b=r.grid[c][row];const cells=b.map(s=>s&&G[s[0]].on?`<b>${esc(sc?G[s[0]].label:G[s[0]].full)}</b> ${esc(s[1])}`:'—');if(cells.every(x=>x==='—'))return;
    tr+=`<tr><td class="n">${bno(r,c,row)}</td>${cells.map(x=>`<td>${x}</td>`).join('')}</tr>`;});
   bw+=`<div><h3>Room ${esc(r.no)} (${d.n})</h3><table class="mr"><thead><tr><th>Bench</th>${Array.from({length:r.P},(_,k)=>`<th>Seat ${k+1}</th>`).join('')}</tr></thead><tbody>${tr}</tbody></table></div>`;});
- html+=`<div class="page">${head('Bench-wise master roll',`<span>${date?'Date: '+esc(date):''}</span><span>Total: ${grand}</span>`)}${sc?'':`<div style="font-size:13px;margin-bottom:6px">${G.map(g=>`<b>${esc(g.label)}</b> = ${esc(g.full)}`).join(' · ')}</div>`}<div class="bw">${bw}</div></div>`;
+ html+=`<div class="page">${head('Bench-wise master roll',`<span>${date?'Date: '+esc(date):''}</span><span>Total: ${grand}</span>`)}<div class="bw">${bw}</div></div>`;
  // room pictures
  data.forEach((d,ri)=>{if(!d.n)return;const r=d.r;
   const room=m.rooms.find(x=>String(x.no)===String(r.no))||{};const ds=doorsOf(room),has=x=>ds.includes(x);
