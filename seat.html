@@ -51,7 +51,7 @@ table.ed th{background:var(--soft)}
 .bw2{display:flex;align-items:center;gap:4px}.bw2.r{flex-direction:row-reverse}
 .bench{flex:1;display:flex;gap:3px;align-items:stretch;background:#f3e2c7;border:1.5px solid #6b3d0a;border-radius:4px;padding:3px;position:relative}
 .bench:after{content:'';position:absolute;left:10px;right:10px;bottom:-5px;height:4px;border-left:4px solid #6b3d0a;border-right:4px solid #6b3d0a}
-.bn{font-size:11px;background:#111;color:#fff;border-radius:10px;padding:1px 5px;min-width:28px;text-align:center;font-weight:700}
+.bn{font-size:13px;background:#111;color:#fff;border-radius:8px;padding:2px 4px;min-width:38px;text-align:center;font-weight:700;line-height:1.05}.bn small{display:block;font-size:8.5px;font-weight:400;letter-spacing:.3px}
 .seat{flex:1;background:#fff;border:1px solid #c9b79c;border-top-width:5px;border-radius:3px;text-align:center;padding:2px 1px 3px;font-size:13px;font-weight:800;color:#000;line-height:1.15;word-break:break-all}
 .seat small{display:block;font-size:10px}
 .editing .seat{cursor:pointer}.seat.pick{outline:3px solid #d00;outline-offset:1px}
@@ -425,7 +425,7 @@ function render(){
  data.forEach((d,ri)=>{if(!d.n)return;const r=d.r;
   const room=m.rooms.find(x=>String(x.no)===String(r.no))||{};const ds=doorsOf(room),has=x=>ds.includes(x);
   const bench=(c,row)=>{const b=r.grid[c][row];
-   return `<div class="bw2 ${c?'r':''}"><span class="bn">${bno(r,c,row)}</span><div class="bench">${b.map((s,k)=>{const pos=`data-pos="${ri},${c},${row},${k}"`,pk=PICK===`${ri},${c},${row},${k}`?' pick':'';if(!s||!G[s[0]].on)return `<span class="seat e${pk}" ${pos}>—</span>`;const g=G[s[0]];return `<span class="seat${pk}" ${pos} style="border-top-color:${g.col[1]}"><small style="color:${g.col[1]}">${esc(sc?g.label:g.full)}</small>${rollHtml(s[1])}</span>`}).join('')}</div></div>`;};
+   return `<div class="bw2 ${c?'r':''}"><span class="bn"><small>Bench</small>${bno(r,c,row)}</span><div class="bench">${b.map((s,k)=>{const pos=`data-pos="${ri},${c},${row},${k}"`,pk=PICK===`${ri},${c},${row},${k}`?' pick':'';if(!s||!G[s[0]].on)return `<span class="seat e${pk}" ${pos}>—</span>`;const g=G[s[0]];return `<span class="seat${pk}" ${pos} style="border-top-color:${g.col[1]}"><small style="color:${g.col[1]}">${esc(sc?g.label:g.full)}</small>${rollHtml(s[1])}</span>`}).join('')}</div></div>`;};
   const blank='<div class="bw2 nob"><span class="bn">-</span><div class="bench"><span class="seat">-</span></div></div>';
   let Lh='',Rh='';for(let i=0;i<Math.max(r.L,r.R);i++){Lh+=i<r.L?bench(0,i):blank;Rh+=i<r.R?bench(1,i):blank;}
   const inRoom=G.filter(g=>d.per[g.i].rolls.length);
@@ -436,7 +436,7 @@ function render(){
   <div class="front"><div class="side">${fl}</div><div style="flex:1"><div class="frame"><div class="board">BLACKBOARD<small>Room ${esc(r.no)} · ${esc(m.title)}</small></div></div><div class="tray"></div></div><div class="side">${fr}</div></div>
   <div class="hall2"><div></div><div class="hall"><div class="side-h">LEFT</div><div></div><div class="side-h">RIGHT</div></div><div></div><div class="wall">${has('lw')?dr:''}</div><div class="hall"><div class="colb">${Lh}</div><div class="aisle">${M().order==='zz'?'<span>Z</span><span>Z</span><span>Z</span>':'<span>↓</span><span>↓</span><span>U</span><span>↑</span><span>↑</span>'}</div><div class="colb">${Rh}</div></div><div class="wall">${has('rw')?dr:''}</div></div>
   <div class="back"><span>${has('bl')?dr:''}</span><span>${has('br')?dr:''}</span></div>
-  <div class="leg">${inRoom.map(g=>`<span><i style="background:${g.col[1]}"></i>${sc?esc(g.label):esc(g.label)+' = '+esc(g.full)}: ${rr(d.per[g.i].rolls)} (${d.per[g.i].rolls.length})</span>`).join('')}</div></div>`;});
+  <div class="leg">${inRoom.map(g=>`<span><i style="background:${g.col[1]}"></i>${sc?esc(g.label):esc(g.full)}: ${rr(d.per[g.i].rolls)} (${d.per[g.i].rolls.length})</span>`).join('')}</div></div>`;});
  out.innerHTML=html;
 }
 
