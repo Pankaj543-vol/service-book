@@ -112,11 +112,16 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 .pdfmode .bw table.mr{font-size:11px}.pdfmode .bw table.mr td,.pdfmode .bw table.mr th{padding:1px 4px}.pdfmode .bw h3{font-size:13px;margin:2px 0}.pdfmode .bw{gap:6px}
 .pdfmode .colb{gap:0}.pdfmode .bench{padding:3px 4px}.pdfmode .seat{font-size:15px;padding:1px 1px 2px;line-height:1.05}.pdfmode .seat small{font-size:10.5px}.pdfmode .board{padding:7px 6px;font-size:20px}.pdfmode .front{margin:2px 0 8px}.pdfmode .leg{font-size:12.5px;padding:4px 8px;margin-top:6px}.pdfmode .ph b{font-size:16px}.pdfmode .seat.pick{outline:none}
 .slipp{padding:4mm 2mm!important}
-.sgrid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:30.2mm;border-top:1px dashed #000;border-left:1px dashed #000}
-.slip{border-right:1px dashed #000;border-bottom:1px dashed #000;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2mm;color:#000;overflow:hidden}
-.slip .sn{font-size:13px;font-weight:700;line-height:1.15}
-.slip .sr{font-size:22px;font-weight:800;line-height:1.1;margin:2px 0;word-break:break-word}
-.slip .sf{font-size:11px;font-weight:600;border-top:1px solid #000;padding-top:2px;margin-top:2px}
+.srow{display:flex;align-items:stretch;gap:0}
+.srow.sh{font-weight:800;text-align:center;letter-spacing:2px;font-size:13px;margin-bottom:2px}
+.sboard{background:#24452a;color:#fff;text-align:center;font-weight:700;padding:3px;margin:0 20% 6px;border-radius:3px;font-size:13px}
+.sbn{flex:none;width:50px;white-space:nowrap;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;text-align:center}
+.sais{flex:none;width:14px}
+.slip{flex:1;min-width:0;border:1px dashed #000;margin:-0.5px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:1mm;color:#000;overflow:hidden}
+.slip.se{border-color:transparent}
+.slip .sn{font-size:11px;font-weight:700;line-height:1.1}
+.slip .sr{font-weight:800;line-height:1.05;margin:1px 0;word-break:break-word}
+.slip .sf{font-size:9px;font-weight:600;border-top:1px solid #000;padding-top:1px;margin-top:1px;line-height:1.1}
 .outbar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
 .outbar button{font-size:17px;padding:12px 18px}
 </style>
@@ -494,11 +499,19 @@ function render(){
  const dayClasses=G.filter(g=>g.on).map(g=>esc(g.label)).join(', ');
  $('vPlan').classList.toggle('sel',S.view!=='slips');$('vSlip').classList.toggle('sel',S.view==='slips');
  if(S.view==='slips'){
-  const sl=[];data.forEach(d=>{const r=d.r;const ord=[];for(let i=0;i<r.L;i++)ord.push([0,i]);for(let i=0;i<r.R;i++)ord.push([1,i]);
-   ord.forEach(([c,row])=>r.grid[c][row].forEach((x,k)=>{if(x&&G[x[0]].on){const g=G[x[0]];
-    const seat=r.P===2?(k===0?'Left seat':'Right seat'):'Seat '+(k+1);
-    sl.push(`<div class="slip"><div class="sn">${esc(sc?g.label:g.full)}</div><div class="sr">${esc(x[1])}</div><div class="sf">Room ${esc(r.no)} · Bench ${bno(r,c,row)} · ${seat}</div></div>`);}}));});
-  const PER=27;let h='';for(let i=0;i<sl.length;i+=PER)h+=`<div class="page slipp"><div class="sgrid">${sl.slice(i,i+PER).join('')}</div></div>`;
+  let h='';
+  data.forEach(d=>{if(!d.n)return;const r=d.r,P=r.P,rows=Math.max(r.L,r.R),fs=P<=2?20:P===3?15:12;
+   const slip=(c,row,k)=>{const x=r.grid[c][row]&&r.grid[c][row][k];if(!x||!G[x[0]].on)return '<div class="slip se"></div>';const g=G[x[0]];
+    const seat=P===2?(k===0?'Left':'Right'):'Seat '+(k+1);
+    return `<div class="slip"><div class="sn">${esc(sc?g.label:g.full)}</div><div class="sr" style="font-size:${fs}px">${esc(x[1])}</div><div class="sf">Room ${esc(r.no)} · Bench ${bno(r,c,row)} · ${seat}</div></div>`;};
+   const pages=rows<=11?1:Math.ceil(rows/10),perPg=Math.ceil(rows/pages),rowH=Math.min(27,Math.floor(232/perPg));let body='',bodies=[];
+   for(let i=0;i<rows;i++){if(i&&i%perPg===0){bodies.push(body);body='';}
+    const L=i<r.L?Array.from({length:P},(_,k)=>slip(0,i,k)).join(''):'<div class="slip se"></div>'.repeat(P);
+    const Rr=i<r.R?Array.from({length:P},(_,k)=>slip(1,i,k)).join(''):'<div class="slip se"></div>'.repeat(P);
+    body+=`<div class="srow" style="height:${rowH}mm"><div class="sbn">${i<r.L?'Bench '+bno(r,0,i):''}</div>${L}<div class="sais"></div>${Rr}<div class="sbn">${i<r.R?'Bench '+bno(r,1,i):''}</div></div>`;}
+   bodies.push(body);bodies.forEach((bd,pi)=>{
+   h+=`<div class="page slipp"><div class="pmeta"><span class="rbadge">Room ${esc(r.no)}${pi?' (continued)':''}</span><span>Roll slips — cut and paste on benches</span><span>${d.n} slips</span></div>
+   ${pi?'':'<div class="sboard">BLACKBOARD (front of room)</div>'}<div class="srow sh"><div class="sbn"></div><div style="flex:${P}">LEFT</div><div class="sais"></div><div style="flex:${P}">RIGHT</div><div class="sbn"></div></div>${bd}</div>`;});});
   out.innerHTML=h;$('outBar').style.display='';applyStyle();return;}
  // master roll
  let rows='';
