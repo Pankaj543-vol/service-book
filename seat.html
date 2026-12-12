@@ -252,7 +252,7 @@ $('addRoom').onclick=()=>{const R=M().rooms,last=R[R.length-1]||{left:9,right:10
 function drawGroups(){
  const G=M().groups,sc=isSc();
  $('gTitle').textContent=sc?'3. Classes and roll numbers':'3. Schools and roll numbers';
- $('gHint').textContent=sc?'প্রতি ক্লাস-সেকশনের রোল কত থেকে কত। মাঝে কোনো রোল না থাকলে Leave out ঘরে লিখুন, যেমন 12, 15 বা 20-22। সারা বছর মনে থাকবে।':'যে স্কুলগুলো মাধ্যমিক দিতে আসবে: নাম, প্রথম রোল, শেষ রোল। মাঝে কোনো রোল না থাকলে Leave out ঘরে লিখুন, যেমন 0007, 0012 বা 0020-0022।';
+ $('gHint').textContent=sc?'প্রতি ক্লাস-সেকশনের রোল কত থেকে কত। মাঝে কোনো রোল না থাকলে Leave out ঘরে লিখুন, যেমন 12, 15 বা 20-22। সারা বছর মনে থাকবে।':'যে স্কুলগুলো মাধ্যমিক দিতে আসবে: নাম, প্রথম রোল, শেষ রোল। মাঝে কোনো রোল না থাকলে Leave out ঘরে লিখুন, যেমন 0007, 0012 বা 0020-0022। একই স্কুলের কয়েক রকম রোল থাকলে একই নাম দিয়ে আলাদা লাইনে লিখুন, অ্যাপ সেগুলো এক স্কুল ধরবে।';
  $('gHead').innerHTML=`<tr>${sc?'':'<th>Tag</th>'}<th>${sc?'Class':'School name'}</th><th>Roll from</th><th>Roll to</th><th>Start from</th><th>Leave out rolls</th><th>Students</th><th></th></tr>`;
  $('gBody').innerHTML=G.map((c,i)=>`<tr>${sc?'':`<td><b>${TAGS[i]||'?'}</b></td>`}<td><input data-i="${i}" data-k="name" value="${esc(c.name)}"></td><td><input data-i="${i}" data-k="from" value="${esc(c.from)}"></td><td><input data-i="${i}" data-k="to" value="${esc(c.to)}"></td><td><select data-i="${i}" data-k="start" style="font-size:15px;padding:6px;width:100%"><option value="first">First roll</option><option value="last" ${c.start==='last'?'selected':''}>Last roll</option></select></td><td><input data-i="${i}" data-k="skip" value="${esc(c.skip||'')}" placeholder="12, 15"></td><td>${(c.from||c.to)&&!cnt(c.from,c.to,c.skip)?'<b style="color:#c00">check</b>':cnt(c.from,c.to,c.skip)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
  $('gTotal').textContent='Total students: '+G.reduce((s,c)=>s+cnt(c.from,c.to,c.skip),0);drawPer();if(isSc())drawRoutine();
@@ -335,6 +335,7 @@ function bestLanes(G,rooms,P,routine){
 $('make').onclick=()=>{
  const m=M(),sc=isSc(),msg=$('msg');
  const G=[];m.groups.forEach((c,i)=>{const r=rollsOf(c);if(c.start==='last')r.reverse();if(r.length)G.push({label:sc?c.name:TAGS[i],full:sc?c.name:(c.name||'School '+TAGS[i]),rolls:r});});
+ {const mg=[];G.forEach(g=>{const k=String(sc?g.label:g.full).trim().toLowerCase();const f=mg.find(x=>x.k===k);if(f)f.rolls=f.rolls.concat(g.rolls);else mg.push(Object.assign(g,{k}));});G.length=0;mg.forEach(x=>G.push(x));}
  G.forEach((g,i)=>g.i=i);
  const rooms=m.rooms.filter(r=>benches(r)>0&&r.use!=='empty');
  if(!G.length){msg.innerHTML='<div class="warn">রোল নম্বর লেখা নেই।</div>';return;}
