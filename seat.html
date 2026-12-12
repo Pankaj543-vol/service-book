@@ -53,6 +53,25 @@ table.ed th{background:var(--soft)}
 .bench:before{content:'';position:absolute;left:3px;right:3px;bottom:-19px;height:13px;background:#d9a466 repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 26px,rgba(60,30,5,.2) 26px 27px);border:1.5px solid #4a2a08;border-radius:3px}
 .bench:after{content:'';position:absolute;left:7px;right:7px;bottom:-23px;height:4px;border-left:4px solid #4a2a08;border-right:4px solid #4a2a08;pointer-events:none}
 .seat{box-shadow:0 0 0 1px #4a2a08}
+/* bench design: line */
+.bs-line .bench{background:#fff;border:2.5px solid #000;border-radius:4px}
+.bs-line .bench:before{background:repeating-linear-gradient(45deg,#000 0 1.2px,#fff 1.2px 5px);border:1.5px solid #000}
+.bs-line .bench:after{border-color:#000}
+.bs-line .seat{box-shadow:none;border-color:#000;border-top-color:#000!important}
+/* bench design: simple */
+.bs-simple .bench{background:#fff;border:1.5px solid #000;border-radius:0}
+.bs-simple .bench:before{background:#fff;border:1.5px solid #000;border-radius:0;height:9px;bottom:-16px}
+.bs-simple .bench:after{display:none}
+.bs-simple .seat{box-shadow:none;border:1px solid #000;border-top-width:1px}
+/* bench design: solid seat */
+.bs-solid .bench{background:#fff;border:2px solid #000;border-radius:3px}
+.bs-solid .bench:before{background:#222;border:1.5px solid #000}
+.bs-solid .bench:after{border-color:#000}
+.bs-solid .seat{box-shadow:none;border-color:#000;border-top-color:#000!important}
+.bw-prev{filter:grayscale(1)}
+.dprev{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:8px}
+.dprev label{border:1px solid var(--line);border-radius:8px;padding:8px;display:block;cursor:pointer}
+.dprev label.on{border:2px solid var(--acc)}
 .bn{font-size:13px;background:#111;color:#fff;border-radius:8px;padding:2px 4px;min-width:38px;text-align:center;font-weight:700;line-height:1.05}.bn small{display:block;font-size:8.5px;font-weight:400;letter-spacing:.3px}
 .seat{flex:1;background:#fff;border:1px solid #c9b79c;border-top-width:5px;border-radius:3px;text-align:center;padding:2px 1px 3px;font-size:13px;font-weight:800;color:#000;line-height:1.15;word-break:break-all}
 .seat small{display:block;font-size:10px}
@@ -129,6 +148,9 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <div class="row"><label style="flex:1 1 260px">Show which day <select id="daySel" style="font-size:16px;padding:7px;width:100%"></select></label></div>
 </div>
 <div class="row" style="margin-top:12px"><button class="main" id="show">Show</button><button id="pr">Print / Save PDF</button><button id="edit">Change seats by hand</button></div>
+<div style="margin-top:12px"><b>Bench design</b> <span class="hint">(সাদা-কালো প্রিন্টে যেমন দেখাবে)</span>
+<div class="dprev" id="dPrev"></div>
+<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:15px"><input type="checkbox" id="bwChk" style="width:auto"> Show page in black and white</label></div>
 <div id="moveBox" style="border:1px dashed #888;border-radius:8px;padding:8px 10px;margin-top:10px">
 <b>Move one student</b>
 <div class="row">
@@ -381,6 +403,13 @@ function rr(a){if(!a.length)return '';const o=[];let s=a[0],p=a[0];
  for(let i=1;i<a.length;i++){if(nextOf(p,a[i]))p=a[i];else{o.push(s===p?esc(s):esc(s)+'–'+esc((splitRoll(p)||[0,p])[1]));s=p=a[i];}}
  o.push(s===p?esc(s):esc(s)+'–'+esc((splitRoll(p)||[0,p])[1]));return o.join(', ');}
 let EDIT=false,PICK=null;
+const STYLES=[['wood','1. Wooden'],['line','2. Black line'],['solid','3. Dark seat'],['simple','4. Simple box']];
+function applyStyle(){const st=S.bench||'wood';$('out').className=(EDIT?'editing ':'')+'bs-'+st+(S.bw?' bw-prev':'');
+ const card=(sc)=>`<div class="bw2"><span class="bn"><small>Bench</small>1</span><div class="bench"><span class="seat" style="border-top-color:#06305a"><small>${sc?'V-A':'Bandipur HS'}</small>12</span><span class="seat e">—</span></div></div>`;
+ $('dPrev').innerHTML=STYLES.map(([v,t])=>`<label class="${st===v?'on':''} bs-${v} bw-prev"><input type="radio" name="bst" value="${v}" ${st===v?'checked':''} style="width:auto"> <b>${t}</b><div style="margin-top:6px;padding-bottom:22px">${card(isSc())}</div></label>`).join('');
+ $('bwChk').checked=!!S.bw;}
+$('dPrev').addEventListener('change',e=>{if(e.target.name==='bst'){S.bench=e.target.value;save();applyStyle();}});
+$('bwChk').onchange=e=>{S.bw=e.target.checked;save();applyStyle();};
 $('edit').onclick=()=>{if(!M().plan)return;EDIT=!EDIT;PICK=null;$('edit').classList.toggle('sel',EDIT);$('editHint').style.display=EDIT?'':'none';render();};
 $('out').addEventListener('click',e=>{if(!EDIT)return;const t=e.target.closest('[data-pos]');if(!t)return;const pos=t.dataset.pos;
  if(!PICK){PICK=pos;render();return;}
@@ -392,7 +421,7 @@ function render(){
  const m=M(),sc=isSc(),p=m.plan,out=$('out');
  if(!p){out.innerHTML='';return;}
  const G=p.groups.map((g,i)=>Object.assign({},g,{i,col:COL[i%COL.length],on:sc&&!EDIT&&m.sel>=0&&(m.routine||[])[m.sel]?(m.routine[m.sel].cls||[]).includes(base(g.label)):true}));
- out.classList.toggle('editing',EDIT);
+ applyStyle();
  const date=sc&&m.sel>=0&&(m.routine||[])[m.sel]?fmtDate(m.routine[m.sel].date):'';
  const head=(sub,extra)=>`<div class="ph"><b>${esc(S.school)}</b><br>${esc(m.title)} — ${sub}</div><div class="pmeta">${extra}</div>`;
  const bno=(r,col,row)=>col===0?row+1:r.L+row+1;
@@ -446,7 +475,7 @@ function setMode(x){S.mode=x;save();$('routineCard').style.display=x==='sc'?'':'
  $('title').value=M().title||'';$('msg').innerHTML='';drawRooms();drawGroups();drawDay();render();}
 $('mSc').onclick=()=>setMode('sc');$('mMd').onclick=()=>setMode('md');
 $('schoolName').value=S.school;
-setMode(S.mode||'sc');
+setMode(S.mode||'sc');applyStyle();
 }
 </script>
 </body>
