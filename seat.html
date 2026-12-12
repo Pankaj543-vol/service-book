@@ -422,10 +422,12 @@ async function makePdf(){
   const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
   for(let i=0;i<pages.length;i++){
    box.innerHTML='';box.appendChild(pages[i].cloneNode(true));
-   const cv=await html2canvas(box.firstChild,{scale:2,backgroundColor:'#ffffff',logging:false});
+   const cv=await html2canvas(box.firstChild,{scale:3,backgroundColor:'#ffffff',logging:false});
+   if(S.bw){const cx=cv.getContext('2d'),im=cx.getImageData(0,0,cv.width,cv.height),d=im.data;
+    for(let k=0;k<d.length;k+=4){let g=0.3*d[k]+0.59*d[k+1]+0.11*d[k+2];g=g<90?0:g>235?255:(g-90)*255/145;d[k]=d[k+1]=d[k+2]=g;}cx.putImageData(im,0,0);}
    const W=194,H=281;let w=W,h=cv.height*W/cv.width;if(h>H){h=H;w=cv.width*H/cv.height;}
    if(i)pdf.addPage();
-   pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',(210-w)/2,8,w,h);
+   pdf.addImage(cv.toDataURL('image/jpeg',0.95),'JPEG',(210-w)/2,8,w,h,undefined,'FAST');
    msg.textContent='PDF তৈরি হচ্ছে… '+(i+1)+'/'+pages.length;
   }
   box.remove();
