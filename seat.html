@@ -99,6 +99,12 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
  .bw table.mr{font-size:11px}.bw table.mr td,.bw table.mr th{padding:1px 4px}.bw h3{font-size:13px;margin:2px 0}.bw{gap:6px}
  .colb{gap:0}.bench{padding:3px 4px}.hall2{zoom:.9}.seat{font-size:15px;padding:1px 1px 2px;line-height:1.05}.seat small{font-size:10.5px}.board{padding:7px 6px;font-size:20px}.front{margin:2px 0 8px}.leg{font-size:12.5px;padding:4px 8px;margin-top:6px}.sign{margin-top:8px}.ph b{font-size:16px}
 }
+.pdfmode{position:absolute;left:-10000px;top:0;width:760px;background:#fff}
+.pdfmode .page{border:none;margin:0;padding:10px 8px;width:760px}
+.pdfmode .bw table.mr{font-size:11px}.pdfmode .bw table.mr td,.pdfmode .bw table.mr th{padding:1px 4px}.pdfmode .bw h3{font-size:13px;margin:2px 0}.pdfmode .bw{gap:6px}
+.pdfmode .colb{gap:0}.pdfmode .bench{padding:3px 4px}.pdfmode .seat{font-size:15px;padding:1px 1px 2px;line-height:1.05}.pdfmode .seat small{font-size:10.5px}.pdfmode .board{padding:7px 6px;font-size:20px}.pdfmode .front{margin:2px 0 8px}.pdfmode .leg{font-size:12.5px;padding:4px 8px;margin-top:6px}.pdfmode .ph b{font-size:16px}.pdfmode .seat.pick{outline:none}
+.outbar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.outbar button{font-size:17px;padding:12px 18px}
 </style>
 </head>
 <body>
@@ -169,6 +175,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <p class="hint" id="editHint" style="display:none;margin:6px 0 0;color:#a00;font-weight:700">হাতে বদলানো চালু: প্রথমে একটা সিটে টিপুন (লাল দাগ হবে), তারপর অন্য সিটে টিপুন, দুজনের জায়গা অদলবদল হবে। ফাঁকা সিটে টিপলে ছাত্র সেখানে সরে যাবে। শেষ হলে আবার বোতামটা টিপুন।</p>
 </div>
 </div>
+<div class="outbar noprint" id="outBar" style="display:none"><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
 <div id="out"></div>
 </main>
 <script>
@@ -403,6 +410,32 @@ function rr(a){if(!a.length)return '';const o=[];let s=a[0],p=a[0];
  for(let i=1;i<a.length;i++){if(nextOf(p,a[i]))p=a[i];else{o.push(s===p?esc(s):esc(s)+'–'+esc((splitRoll(p)||[0,p])[1]));s=p=a[i];}}
  o.push(s===p?esc(s):esc(s)+'–'+esc((splitRoll(p)||[0,p])[1]));return o.join(', ');}
 let EDIT=false,PICK=null;
+function loadJs(src){return new Promise((ok,no)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=()=>no(new Error(src));document.head.appendChild(x);});}
+async function makePdf(){
+ const msg=$('dlMsg'),pages=[...$('out').querySelectorAll('.page')];
+ if(!pages.length){msg.textContent='আগে প্ল্যান দেখান।';return;}
+ msg.style.color='#0b4f8a';msg.textContent='PDF তৈরি হচ্ছে… 0/'+pages.length;
+ try{
+  if(!window.html2canvas)await loadJs('vendor/html2canvas.min.js');
+  if(!window.jspdf)await loadJs('vendor/jspdf.umd.min.js');
+  const box=document.createElement('div');box.className='pdfmode '+$('out').className.replace('editing','');document.body.appendChild(box);
+  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+  for(let i=0;i<pages.length;i++){
+   box.innerHTML='';box.appendChild(pages[i].cloneNode(true));
+   const cv=await html2canvas(box.firstChild,{scale:2,backgroundColor:'#ffffff',logging:false});
+   const W=194,H=281;let w=W,h=cv.height*W/cv.width;if(h>H){h=H;w=cv.width*H/cv.height;}
+   if(i)pdf.addPage();
+   pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',(210-w)/2,8,w,h);
+   msg.textContent='PDF তৈরি হচ্ছে… '+(i+1)+'/'+pages.length;
+  }
+  box.remove();
+  const name=(M().title||'Seat plan').replace(/[^A-Za-z0-9 _.-]/g,'').trim()+'.pdf';
+  pdf.save(name||'Seat plan.pdf');
+  msg.style.color='#1b5e20';msg.textContent='PDF ডাউনলোড হয়েছে: '+name;
+ }catch(e){msg.style.color='#c00';msg.textContent='PDF তৈরি হয়নি। Chrome দিয়ে খুলে আবার চেষ্টা করুন।';}
+}
+$('dlPdf').onclick=makePdf;
+$('pr2').onclick=()=>{try{window.print()}catch(e){}};
 const STYLES=[['wood','1. Wooden'],['line','2. Black line'],['solid','3. Dark seat'],['simple','4. Simple box']];
 function applyStyle(){const st=S.bench||'wood';$('out').className=(EDIT?'editing ':'')+'bs-'+st+(S.bw?' bw-prev':'');
  const card=(sc)=>`<div class="bw2"><span class="bn"><small>Bench</small>1</span><div class="bench"><span class="seat" style="border-top-color:#06305a"><small>${sc?'V-A':'Bandipur HS'}</small>12</span><span class="seat e">—</span></div></div>`;
@@ -419,7 +452,7 @@ $('out').addEventListener('click',e=>{if(!EDIT)return;const t=e.target.closest('
  PICK=null;save();render();});
 function render(){
  const m=M(),sc=isSc(),p=m.plan,out=$('out');
- if(!p){out.innerHTML='';return;}
+ if(!p){out.innerHTML='';$('outBar').style.display='none';return;}
  const G=p.groups.map((g,i)=>Object.assign({},g,{i,col:COL[i%COL.length],on:sc&&!EDIT&&m.sel>=0&&(m.routine||[])[m.sel]?(m.routine[m.sel].cls||[]).includes(base(g.label)):true}));
  applyStyle();
  const date=sc&&m.sel>=0&&(m.routine||[])[m.sel]?fmtDate(m.routine[m.sel].date):'';
@@ -468,7 +501,7 @@ function render(){
   <div class="hall2"><div></div><div class="hall"><div class="side-h">LEFT</div><div></div><div class="side-h">RIGHT</div></div><div></div><div class="wall">${has('lw')?dr:''}</div><div class="hall"><div class="colb">${Lh}</div><div class="aisle">${M().order==='zz'?'<span>Z</span><span>Z</span><span>Z</span>':'<span>↓</span><span>↓</span><span>U</span><span>↑</span><span>↑</span>'}</div><div class="colb">${Rh}</div></div><div class="wall">${has('rw')?dr:''}</div></div>
   <div class="back"><span>${has('bl')?dr:''}</span><span>${has('br')?dr:''}</span></div>
   <div class="leg">${inRoom.map(g=>`<span><i style="background:${g.col[1]}"></i>${sc?esc(g.label):esc(g.full)}: ${rr(d.per[g.i].rolls)} (${d.per[g.i].rolls.length})</span>`).join('')}</div></div>`;});
- out.innerHTML=html;
+ out.innerHTML=html;$('outBar').style.display='';
 }
 
 function setMode(x){S.mode=x;save();$('routineCard').style.display=x==='sc'?'':'none';if(x==='sc')drawRoutine();$('mSc').classList.toggle('sel',x==='sc');$('mMd').classList.toggle('sel',x==='md');
