@@ -95,8 +95,10 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <div class="card">
 <h2>2. Rooms</h2>
 <p class="hint">ঘরের নম্বর, বাঁদিকে কটা বেঞ্চ, ডানদিকে কটা বেঞ্চ। এই ক্রমে ঘর ভাগ হবে।</p>
-<table class="ed"><thead><tr><th>Room No.</th><th>Left benches</th><th>Right benches</th><th>Door</th><th>Benches</th><th></th></tr></thead><tbody id="roomBody"></tbody></table>
+<table class="ed"><thead><tr><th>Room No.</th><th>Left benches</th><th>Right benches</th><th>Use</th><th>Door</th><th>Benches</th><th></th></tr></thead><tbody id="roomBody"></tbody></table>
 <div class="row"><button id="addRoom">+ Add room</button><b id="roomTotal"></b></div>
+<div class="row"><label style="flex:0 1 260px">Seating order <select id="ordSel" style="font-size:16px;padding:7px;width:100%"><option value="u">U shape (left down, right up)</option><option value="zz">Zigzag (row by row)</option></select></label></div>
+<p class="hint" style="margin:0">Use = ছাত্র ভাগ করে বসবে · Fill full = সব বেঞ্চ ভরবে · Keep empty = এই ঘরে কেউ বসবে না</p>
 </div>
 <div class="card">
 <h2 id="gTitle"></h2>
@@ -150,6 +152,11 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 const KEY='seatplan_v2';
 const COL=[['#cfe3f8','#06305a'],['#fddcaa','#4a2a00'],['#cdeec3','#123d08'],['#f6cddd','#55102c'],['#ddd6f6','#251a5e'],['#c9ede8','#073f39'],['#f5d0c4','#521a08'],['#e3e3e3','#1a1a1a'],['#f3efb0','#3d3800'],['#d8e7c4','#2a3f10']];
 const TAGS='ABCDEFGHIJ';
+const USES=[['share','Use'],['full','Fill full'],['empty','Keep empty']];
+function benchOrder(L,R,mode){const o=[];
+ if(mode==='zz'){for(let i=0;i<Math.max(L,R);i++){const a=i<L?[0,i]:null,b=i<R?[1,i]:null;(i%2?[b,a]:[a,b]).forEach(x=>{if(x)o.push(x)});}}
+ else{for(let i=0;i<L;i++)o.push([0,i]);for(let i=R-1;i>=0;i--)o.push([1,i]);}
+ return o;}
 const DOORS=[['fl','Front L'],['fr','Front R'],['lw','Left wall'],['rw','Right wall'],['bl','Back L'],['br','Back R']];
 const doorsOf=r=>Array.isArray(r.doors)?r.doors:(r.door&&r.door!=='no'?[r.door]:['fr']);
 const DOORSVG='<svg width="26" height="34" viewBox="0 0 26 34"><rect x="2" y="1" width="22" height="32" rx="2" fill="#fbf3e6" stroke="#6b3d0a" stroke-width="2"/><rect x="6" y="5" width="14" height="10" fill="none" stroke="#6b3d0a"/><rect x="6" y="18" width="14" height="11" fill="none" stroke="#6b3d0a"/><circle cx="19" cy="17" r="1.8" fill="#6b3d0a"/></svg>';
@@ -198,12 +205,13 @@ function fmtDate(v){if(!v)return '';const [y,m,d]=v.split('-');return d+'-'+m+'-
 /* ---------- forms ---------- */
 function drawRooms(){
  const R=M().rooms;
- $('roomBody').innerHTML=R.map((r,i)=>`<tr><td><input data-i="${i}" data-k="no" value="${esc(r.no)}"></td><td><input type="number" min="0" data-i="${i}" data-k="left" value="${esc(r.left)}"></td><td><input type="number" min="0" data-i="${i}" data-k="right" value="${esc(r.right)}"></td><td><div style="display:flex;flex-wrap:wrap;gap:2px 8px;font-size:13px">${DOORS.map(([v,t])=>`<label style="white-space:nowrap"><input type="checkbox" style="width:auto" data-i="${i}" data-dr="${v}" ${doorsOf(r).includes(v)?'checked':''}>${t}</label>`).join('')}</div></td><td>${benches(r)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
- $('roomTotal').textContent='Total benches: '+R.reduce((s,r)=>s+benches(r),0);drawPer();
+ $('roomBody').innerHTML=R.map((r,i)=>`<tr><td><input data-i="${i}" data-k="no" value="${esc(r.no)}"></td><td><input type="number" min="0" data-i="${i}" data-k="left" value="${esc(r.left)}"></td><td><input type="number" min="0" data-i="${i}" data-k="right" value="${esc(r.right)}"></td><td><select data-i="${i}" data-k="use" style="font-size:15px;padding:6px;width:100%">${USES.map(([v,t])=>`<option value="${v}" ${(r.use||'share')===v?'selected':''}>${t}</option>`).join('')}</select></td><td><div style="display:flex;flex-wrap:wrap;gap:2px 8px;font-size:13px">${DOORS.map(([v,t])=>`<label style="white-space:nowrap"><input type="checkbox" style="width:auto" data-i="${i}" data-dr="${v}" ${doorsOf(r).includes(v)?'checked':''}>${t}</label>`).join('')}</div></td><td>${benches(r)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
+ $('roomTotal').textContent='Benches in use: '+R.filter(r=>r.use!=='empty').reduce((s,r)=>s+benches(r),0);$('ordSel').value=M().order||'u';drawPer();
 }
 $('roomBody').addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(t.dataset.dr){const r=M().rooms[t.dataset.i];let a=doorsOf(r).filter(x=>x!==t.dataset.dr);if(t.checked)a.push(t.dataset.dr);r.doors=a;delete r.door;save();render();return;}if(!k)return;const r=M().rooms[t.dataset.i];
- r[k]=k==='no'||k==='door'?t.value.trim():Math.max(0,parseInt(t.value)||0);if(k==='door'){save();render();return;}save();drawRooms();});
+ r[k]=k==='no'||k==='door'||k==='use'?t.value.trim():Math.max(0,parseInt(t.value)||0);if(k==='door'){save();render();return;}save();drawRooms();});
 $('roomBody').addEventListener('click',e=>{const d=e.target.dataset.d;if(d!=null){M().rooms.splice(+d,1);save();drawRooms();}});
+$('ordSel').onchange=e=>{M().order=e.target.value;save();};
 $('addRoom').onclick=()=>{const R=M().rooms,last=R[R.length-1]||{left:9,right:10,per:isSc()?4:2};R.push({no:String(R.length+1),left:last.left,right:last.right,doors:doorsOf(last).slice()});save();drawRooms();};
 
 function drawGroups(){
@@ -224,13 +232,17 @@ $('title').oninput=e=>{M().title=e.target.value;save()};
 /* ---------- seating ---------- */
 function seatAll(G,rooms,relaxed){
  G.forEach(g=>g.p=0);
- let remaining=G.reduce((s,g)=>s+g.rolls.length,0),remCap=rooms.reduce((s,r)=>s+cap(r),0);
+ let remaining=G.reduce((s,g)=>s+g.rolls.length,0);
+ const tg=rooms.map(()=>0);let left=remaining;
+ rooms.forEach((r,i)=>{if(r.use==='full'){tg[i]=Math.min(cap(r),left);left-=tg[i];}});
+ const sh=rooms.map((r,i)=>i).filter(i=>rooms[i].use!=='full');let shCap=sh.reduce((s,i)=>s+cap(rooms[i]),0);
+ sh.forEach((i,k)=>{const c=cap(rooms[i]);tg[i]=k===sh.length-1?Math.min(c,left):Math.min(c,Math.round(left*c/(shCap||1)));left-=tg[i];shCap-=c;});
+ if(left>0)rooms.forEach((r,i)=>{const add=Math.min(cap(r)-tg[i],left);tg[i]+=add;left-=add;});
  const out=rooms.map((r,ri)=>{
   const L=+r.left||0,R=+r.right||0,P=M().per||2,c=cap(r,P);
   const grid=[Array.from({length:L},()=>Array(P).fill(0)),Array.from({length:R},()=>Array(P).fill(0))];
-  let target=ri===rooms.length-1?remaining:Math.min(c,Math.round(remaining*c/(remCap||1)));
-  remCap-=c;let placed=0;
-  const order=[];for(let i=0;i<L;i++)order.push([0,i]);for(let i=R-1;i>=0;i--)order.push([1,i]);
+  let target=tg[ri];let placed=0;
+  const order=benchOrder(L,R,M().order);
   for(const [col,row] of order){for(let s=0;s<P;s++){
    if(placed>=target)break;
    const left=G.filter(g=>g.p<g.rolls.length);if(!left.length)break;
@@ -262,7 +274,7 @@ $('addRt').onclick=()=>{S.sc.routine.push({date:'',cls:[]});save();drawRoutine()
 /* school exam: fixed seats, each class runs down one seat position */
 function seatLanes(G,rooms,P,order){
  const out=rooms.map(r=>{const L=+r.left||0,R=+r.right||0;return {no:r.no,L,R,P,grid:[Array.from({length:L},()=>Array(P).fill(0)),Array.from({length:R},()=>Array(P).fill(0))]};});
- const list=[];out.forEach((r,ri)=>{for(let i=0;i<r.L;i++)list.push([ri,0,i]);for(let i=r.R-1;i>=0;i--)list.push([ri,1,i]);});
+ const list=[];out.forEach((r,ri)=>{benchOrder(r.L,r.R,M().order).forEach(([c,i])=>list.push([ri,c,i]));});
  const N=list.length,lanes=[];for(let k=0;k<P;k+=2)lanes.push(k);for(let k=1;k<P;k+=2)lanes.push(k);
  const stream=[];(order||G.map(g=>g.i)).forEach(i=>G[i].rolls.forEach(r=>stream.push([i,r])));
  let rest=0;stream.forEach((it,k)=>{const li=Math.floor(k/N);if(li>=P){rest++;return;}const [ri,c,row]=list[k%N];out[ri].grid[c][row][lanes[li]]=it;});
@@ -289,7 +301,7 @@ $('make').onclick=()=>{
  const m=M(),sc=isSc(),msg=$('msg');
  const G=[];m.groups.forEach((c,i)=>{const r=rollsOf(c);if(c.start==='last')r.reverse();if(r.length)G.push({label:sc?c.name:TAGS[i],full:sc?c.name:(c.name||'School '+TAGS[i]),rolls:r});});
  G.forEach((g,i)=>g.i=i);
- const rooms=m.rooms.filter(r=>benches(r)>0);
+ const rooms=m.rooms.filter(r=>benches(r)>0&&r.use!=='empty');
  if(!G.length){msg.innerHTML='<div class="warn">রোল নম্বর লেখা নেই।</div>';return;}
  if(!rooms.length){msg.innerHTML='<div class="warn">কোনো ঘর নেই।</div>';return;}
  if(m.plan){let ok=true;try{ok=confirm('আগের প্ল্যান মুছে নতুন প্ল্যান বানাবে?')}catch(e){}if(!ok)return;}
@@ -308,7 +320,7 @@ $('make').onclick=()=>{
 
 /* ---------- per bench chooser ---------- */
 function drawPer(){
- const m=M(),tot=m.groups.reduce((s,c)=>s+cnt(c.from,c.to,c.skip),0),have=m.rooms.reduce((s,r)=>s+benches(r),0);
+ const m=M(),tot=m.groups.reduce((s,c)=>s+cnt(c.from,c.to,c.skip),0),have=m.rooms.filter(r=>r.use!=='empty').reduce((s,r)=>s+benches(r),0);
  const opts=[2,3,4].map(k=>({k,need:Math.ceil(tot/k),fit:have*k>=tot}));
  const auto=(opts.find(o=>o.fit)||opts[2]).k;
  if(!m.perManual||!opts.find(o=>o.k===m.per))m.per=auto;
@@ -405,10 +417,10 @@ function render(){
  // bench-wise list
  let bw='';data.forEach(d=>{if(!d.n)return;const r=d.r;let tr='';
   const order=[];for(let i=0;i<r.L;i++)order.push([0,i]);for(let i=0;i<r.R;i++)order.push([1,i]);
-  order.forEach(([c,row])=>{const b=r.grid[c][row];const cells=b.map(s=>s&&G[s[0]].on?`${esc(sc?G[s[0]].label:G[s[0]].full)} ${esc(s[1])}`:'—');if(cells.every(x=>x==='—'))return;
+  order.forEach(([c,row])=>{const b=r.grid[c][row];const cells=b.map(s=>s&&G[s[0]].on?`<b>${esc(G[s[0]].label)}</b> ${esc(s[1])}`:'—');if(cells.every(x=>x==='—'))return;
    tr+=`<tr><td class="n">${bno(r,c,row)}</td>${cells.map(x=>`<td>${x}</td>`).join('')}</tr>`;});
   bw+=`<div><h3>Room ${esc(r.no)} (${d.n})</h3><table class="mr"><thead><tr><th>Bench</th>${Array.from({length:r.P},(_,k)=>`<th>Seat ${k+1}</th>`).join('')}</tr></thead><tbody>${tr}</tbody></table></div>`;});
- html+=`<div class="page">${head('Bench-wise master roll',`<span>${date?'Date: '+esc(date):''}</span><span>Total: ${grand}</span>`)}<div class="bw">${bw}</div></div>`;
+ html+=`<div class="page">${head('Bench-wise master roll',`<span>${date?'Date: '+esc(date):''}</span><span>Total: ${grand}</span>`)}${sc?'':`<div style="font-size:13px;margin-bottom:6px">${G.map(g=>`<b>${esc(g.label)}</b> = ${esc(g.full)}`).join(' · ')}</div>`}<div class="bw">${bw}</div></div>`;
  // room pictures
  data.forEach((d,ri)=>{if(!d.n)return;const r=d.r;
   const room=m.rooms.find(x=>String(x.no)===String(r.no))||{};const ds=doorsOf(room),has=x=>ds.includes(x);
@@ -422,10 +434,9 @@ function render(){
   html+=`<div class="page"><div class="ph"><b>${esc(S.school)}</b><br>${esc(m.title)} — Seat plan</div>
   <div class="pmeta"><span class="rbadge">Room ${esc(r.no)}</span><span>${date?'Date: '+esc(date):''}</span><span>Students: ${d.n} · Benches: ${r.L+r.R}</span></div>
   <div class="front"><div class="side">${fl}</div><div style="flex:1"><div class="frame"><div class="board">BLACKBOARD<small>Room ${esc(r.no)} · ${esc(m.title)}</small></div></div><div class="tray"></div></div><div class="side">${fr}</div></div>
-  <div class="hall2"><div></div><div class="hall"><div class="side-h">LEFT</div><div></div><div class="side-h">RIGHT</div></div><div></div><div class="wall">${has('lw')?dr:''}</div><div class="hall"><div class="colb">${Lh}</div><div class="aisle"><span>↓</span><span>↓</span><span>U</span><span>↑</span><span>↑</span></div><div class="colb">${Rh}</div></div><div class="wall">${has('rw')?dr:''}</div></div>
+  <div class="hall2"><div></div><div class="hall"><div class="side-h">LEFT</div><div></div><div class="side-h">RIGHT</div></div><div></div><div class="wall">${has('lw')?dr:''}</div><div class="hall"><div class="colb">${Lh}</div><div class="aisle">${M().order==='zz'?'<span>Z</span><span>Z</span><span>Z</span>':'<span>↓</span><span>↓</span><span>U</span><span>↑</span><span>↑</span>'}</div><div class="colb">${Rh}</div></div><div class="wall">${has('rw')?dr:''}</div></div>
   <div class="back"><span>${has('bl')?dr:''}</span><span>${has('br')?dr:''}</span></div>
-  <div class="leg">${inRoom.map(g=>`<span><i style="background:${g.col[1]}"></i>${sc?esc(g.label):esc(g.label)+' = '+esc(g.full)}: ${rr(d.per[g.i].rolls)} (${d.per[g.i].rolls.length})</span>`).join('')}</div>
-  <div class="sign"><span>Present: ______ Absent: ______</span><span>Guard sign: ____________</span></div></div>`;});
+  <div class="leg">${inRoom.map(g=>`<span><i style="background:${g.col[1]}"></i>${sc?esc(g.label):esc(g.label)+' = '+esc(g.full)}: ${rr(d.per[g.i].rolls)} (${d.per[g.i].rolls.length})</span>`).join('')}</div></div>`;});
  out.innerHTML=html;
 }
 
