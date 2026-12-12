@@ -46,11 +46,13 @@ table.ed th{background:var(--soft)}
 .back{display:flex;justify-content:space-between;margin-top:8px;min-height:10px}
 .rbadge{border:2px solid #111;border-radius:6px;padding:1px 12px;font-size:17px}
 .hall{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr)}
-.colb{display:flex;flex-direction:column;gap:7px}
+.colb{display:flex;flex-direction:column;gap:4px}
 .aisle{display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-size:12px;padding:6px 0;border-left:1px dashed #999;border-right:1px dashed #999;margin:0 5px}
 .bw2{display:flex;align-items:center;gap:4px}.bw2.r{flex-direction:row-reverse}
-.bench{flex:1;display:flex;gap:3px;align-items:stretch;background:#f3e2c7;border:1.5px solid #6b3d0a;border-radius:4px;padding:3px;position:relative}
-.bench:after{content:'';position:absolute;left:10px;right:10px;bottom:-5px;height:4px;border-left:4px solid #6b3d0a;border-right:4px solid #6b3d0a}
+.bench{flex:1;display:flex;gap:4px;align-items:stretch;background:#b5793f repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 22px,rgba(60,30,5,.18) 22px 23px);border:2px solid #4a2a08;border-radius:3px;padding:4px 5px;position:relative;margin-bottom:12px}
+.bench:before{content:'';position:absolute;left:6px;right:6px;bottom:-9px;height:5px;background:#7a4a1c;border:1px solid #4a2a08;border-radius:2px}
+.bench:after{content:'';position:absolute;left:4px;right:4px;bottom:-13px;height:12px;border-left:4px solid #4a2a08;border-right:4px solid #4a2a08;pointer-events:none}
+.seat{box-shadow:0 0 0 1px #4a2a08}
 .bn{font-size:13px;background:#111;color:#fff;border-radius:8px;padding:2px 4px;min-width:38px;text-align:center;font-weight:700;line-height:1.05}.bn small{display:block;font-size:8.5px;font-weight:400;letter-spacing:.3px}
 .seat{flex:1;background:#fff;border:1px solid #c9b79c;border-top-width:5px;border-radius:3px;text-align:center;padding:2px 1px 3px;font-size:13px;font-weight:800;color:#000;line-height:1.15;word-break:break-all}
 .seat small{display:block;font-size:10px}
@@ -76,7 +78,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
  @page{size:A4;margin:8mm}
  .seat.pick{outline:none}
  .bw table.mr{font-size:11px}.bw table.mr td,.bw table.mr th{padding:1px 4px}.bw h3{font-size:13px;margin:2px 0}.bw{gap:6px}
- .colb{gap:5px}.seat{font-size:15px;padding:2px 1px 3px;line-height:1.08}.seat small{font-size:10.5px}.board{padding:10px 6px;font-size:22px}.front{margin:2px 0 8px}.leg{font-size:12.5px;padding:4px 8px;margin-top:6px}.sign{margin-top:8px}.ph b{font-size:16px}
+ .colb{gap:0}.bench{padding:3px 4px}.seat{font-size:15px;padding:1px 1px 2px;line-height:1.05}.seat small{font-size:10.5px}.board{padding:7px 6px;font-size:20px}.front{margin:2px 0 8px}.leg{font-size:12.5px;padding:4px 8px;margin-top:6px}.sign{margin-top:8px}.ph b{font-size:16px}
 }
 </style>
 </head>
