@@ -197,8 +197,8 @@ function benchOrder(L,R,mode){const o=[];
  else{for(let i=0;i<L;i++)o.push([0,i]);for(let i=R-1;i>=0;i--)o.push([1,i]);}
  return o;}
 const DOORS=[['fl','Front L'],['fr','Front R'],['lf','Left wall front'],['lm','Left wall middle'],['lb','Left wall back'],['rf','Right wall front'],['rm','Right wall middle'],['rb','Right wall back'],['bl','Back L'],['bc','Back middle'],['br','Back R']];
-const doorBenches=r=>new Set(String(r.doorB||'').split(/[^0-9]+/).filter(Boolean).map(Number));
-const doorsOf=r=>(Array.isArray(r.doors)?r.doors:(r.door&&r.door!=='no'?[r.door]:['fr'])).map(x=>x==='lw'?'lm':x==='rw'?'rm':x);
+const doorBenches=r=>new Set();
+const doorsOf=r=>(Array.isArray(r.doors)?r.doors:(r.door&&r.door!=='no'?[r.door]:[])).map(x=>x==='lw'?'lm':x==='rw'?'rm':x);
 function doorMap(r,i){const ds=doorsOf(r),sp=(v,st)=>{const on=ds.includes(v),t=(DOORS.find(d=>d[0]===v)||[])[1];return `<button type="button" class="dsp${on?' on':''}" data-i="${i}" data-dt="${v}" title="${t}" style="${st}">${on?'🚪':''}</button>`;};
  return `<div class="dmap">${sp('fl','grid-area:1/1')}<div class="dmb" style="grid-area:1/2/2/5">Board</div>${sp('fr','grid-area:1/5')}${sp('lf','grid-area:2/1')}${sp('lm','grid-area:3/1')}${sp('lb','grid-area:4/1')}<div class="dmr" style="grid-area:2/2/5/5">Benches</div>${sp('rf','grid-area:2/5')}${sp('rm','grid-area:3/5')}${sp('rb','grid-area:4/5')}${sp('bl','grid-area:5/1')}${sp('bc','grid-area:5/3')}${sp('br','grid-area:5/5')}</div>`;}
 const DOORSVG='<svg width="26" height="34" viewBox="0 0 26 34"><rect x="2" y="1" width="22" height="32" rx="2" fill="#fbf3e6" stroke="#6b3d0a" stroke-width="2"/><rect x="6" y="5" width="14" height="10" fill="none" stroke="#6b3d0a"/><rect x="6" y="18" width="14" height="11" fill="none" stroke="#6b3d0a"/><circle cx="19" cy="17" r="1.8" fill="#6b3d0a"/></svg>';
@@ -248,14 +248,14 @@ function fmtDate(v){if(!v)return '';const [y,m,d]=v.split('-');return d+'-'+m+'-
 /* ---------- forms ---------- */
 function drawRooms(){
  const R=M().rooms;
- $('roomBody').innerHTML=R.map((r,i)=>`<tr><td><input data-i="${i}" data-k="no" value="${esc(r.no)}"></td><td><input type="number" min="0" data-i="${i}" data-k="left" value="${esc(r.left)}"></td><td><input type="number" min="0" data-i="${i}" data-k="right" value="${esc(r.right)}"></td><td><select data-i="${i}" data-k="use" style="font-size:15px;padding:6px;width:100%">${USES.map(([v,t])=>`<option value="${v}" ${(r.use||'share')===v?'selected':''}>${t}</option>`).join('')}</select></td><td>${doorMap(r,i)}<label style="font-size:13px;display:block;margin-top:4px">Door beside bench no. <input data-i="${i}" data-k="doorB" value="${esc(r.doorB||'')}" placeholder="1, 17" style="font-size:15px;padding:4px 6px"></label></td><td>${benches(r)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
+ $('roomBody').innerHTML=R.map((r,i)=>`<tr><td><input data-i="${i}" data-k="no" value="${esc(r.no)}"></td><td><input type="number" min="0" data-i="${i}" data-k="left" value="${esc(r.left)}"></td><td><input type="number" min="0" data-i="${i}" data-k="right" value="${esc(r.right)}"></td><td><select data-i="${i}" data-k="use" style="font-size:15px;padding:6px;width:100%">${USES.map(([v,t])=>`<option value="${v}" ${(r.use||'share')===v?'selected':''}>${t}</option>`).join('')}</select></td><td>${doorMap(r,i)}</td><td>${benches(r)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
  $('roomTotal').textContent='Benches in use: '+R.filter(r=>r.use!=='empty').reduce((s,r)=>s+benches(r),0);$('ordSel').value=M().order||'u';drawPer();
 }
 $('roomBody').addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(t.dataset.dr){const r=M().rooms[t.dataset.i];let a=doorsOf(r).filter(x=>x!==t.dataset.dr);if(t.checked)a.push(t.dataset.dr);r.doors=a;delete r.door;save();render();return;}if(!k)return;const r=M().rooms[t.dataset.i];
  r[k]=k==='no'||k==='door'||k==='use'||k==='doorB'?t.value.trim():Math.max(0,parseInt(t.value)||0);if(k==='door'||k==='doorB'){save();render();return;}save();drawRooms();});
 $('roomBody').addEventListener('click',e=>{const dt=e.target.closest&&e.target.closest('[data-dt]');if(dt){const r=M().rooms[dt.dataset.i],v=dt.dataset.dt;let a=doorsOf(r).filter(x=>x!==v);if(!dt.classList.contains('on'))a.push(v);r.doors=a;delete r.door;save();drawRooms();render();return;}const d=e.target.dataset.d;if(d!=null){M().rooms.splice(+d,1);save();drawRooms();}});
 $('ordSel').onchange=e=>{M().order=e.target.value;save();};
-$('addRoom').onclick=()=>{const R=M().rooms,last=R[R.length-1]||{left:9,right:10,per:isSc()?4:2};R.push({no:String(R.length+1),left:last.left,right:last.right,doors:doorsOf(last).slice()});save();drawRooms();};
+$('addRoom').onclick=()=>{const R=M().rooms,last=R[R.length-1]||{left:9,right:10,per:isSc()?4:2};R.push({no:String(R.length+1),left:last.left,right:last.right,doors:[]});save();drawRooms();};
 
 function drawGroups(){
  const G=M().groups,sc=isSc();
