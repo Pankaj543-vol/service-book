@@ -6,6 +6,7 @@ self.addEventListener('activate',function(e){ e.waitUntil(caches.keys().then(fun
 self.addEventListener('fetch',function(e){
   var req=e.request; if(req.method!=='GET') return;
   var url=new URL(req.url); if(url.origin!==location.origin) return;
+  if(/\/seat\.html$/.test(url.pathname)) return; // exam seat plan page: not cached, never stored as the service book page
   var isPage=req.mode==='navigate' || /\/(index\.html)?$/.test(url.pathname);
   if(isPage){
     e.respondWith(fetch(req,{cache:'no-store'}).then(function(r){ var cp=r.clone(); caches.open(VERSION).then(function(c){ c.put('./',cp); }); return r; }).catch(function(){ return caches.match('./').then(function(r){ return r||caches.match('index.html'); }); }));
