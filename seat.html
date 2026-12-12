@@ -176,7 +176,16 @@ function rollList(from,to){
  for(let x=a;x<=b;x++){let s=x.toString();if(pad)s=s.padStart(w,'0');out.push(A[0]+s);}
  return out;
 }
-const cnt=(f,t)=>rollList(f,t).length;
+function skipTest(skip){
+ const ex=[],nums=[];String(skip||'').split(/[,;\n]+/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean).forEach(e=>{
+  const m=e.match(/^(\d+)\s*-\s*(\d+)$/);
+  if(m){let a=BigInt(m[1]),b=BigInt(m[2]);if(b<a)[a,b]=[b,a];for(let x=a;x<=b&&x-a<2000n;x++)nums.push([x,Math.max(m[1].length,4)]);}
+  else if(/^\d+$/.test(e))nums.push([BigInt(e),Math.max(e.length,4)]);
+  else ex.push(e);});
+ return r=>{if(ex.includes(r))return true;const d=r.replace(/\D/g,'');return nums.some(([v,k])=>d.length&&BigInt(d.slice(-k))===v);};
+}
+function rollsOf(c){const t=skipTest(c.skip);return rollList(c.from,c.to).filter(r=>!t(r));}
+const cnt=(f,t,skip)=>rollsOf({from:f,to:t,skip}).length;
 const benches=r=>(+r.left||0)+(+r.right||0);
 const cap=(r,P)=>benches(r)*(P||M().per||2);
 const cmp=(a,b)=>{const x=splitRoll(a),y=splitRoll(b);if(!x||!y)return String(a).localeCompare(String(b));if(x[0]!==y[0])return x[0]<y[0]?-1:1;const d=BigInt(x[1])-BigInt(y[1]);return d<0n?-1:d>0n?1:0};
@@ -200,10 +209,10 @@ $('addRoom').onclick=()=>{const R=M().rooms,last=R[R.length-1]||{left:9,right:10
 function drawGroups(){
  const G=M().groups,sc=isSc();
  $('gTitle').textContent=sc?'3. Classes and roll numbers':'3. Schools and roll numbers';
- $('gHint').textContent=sc?'প্রতি ক্লাস-সেকশনের রোল কত থেকে কত। সারা বছর মনে থাকবে।':'যে স্কুলগুলো মাধ্যমিক দিতে আসবে: নাম, প্রথম রোল, শেষ রোল।';
- $('gHead').innerHTML=`<tr>${sc?'':'<th>Tag</th>'}<th>${sc?'Class':'School name'}</th><th>Roll from</th><th>Roll to</th><th>Start from</th><th>Students</th><th></th></tr>`;
- $('gBody').innerHTML=G.map((c,i)=>`<tr>${sc?'':`<td><b>${TAGS[i]||'?'}</b></td>`}<td><input data-i="${i}" data-k="name" value="${esc(c.name)}"></td><td><input data-i="${i}" data-k="from" value="${esc(c.from)}"></td><td><input data-i="${i}" data-k="to" value="${esc(c.to)}"></td><td><select data-i="${i}" data-k="start" style="font-size:15px;padding:6px;width:100%"><option value="first">First roll</option><option value="last" ${c.start==='last'?'selected':''}>Last roll</option></select></td><td>${(c.from||c.to)&&!cnt(c.from,c.to)?'<b style="color:#c00">check</b>':cnt(c.from,c.to)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
- $('gTotal').textContent='Total students: '+G.reduce((s,c)=>s+cnt(c.from,c.to),0);drawPer();if(isSc())drawRoutine();
+ $('gHint').textContent=sc?'প্রতি ক্লাস-সেকশনের রোল কত থেকে কত। মাঝে কোনো রোল না থাকলে Leave out ঘরে লিখুন, যেমন 12, 15 বা 20-22। সারা বছর মনে থাকবে।':'যে স্কুলগুলো মাধ্যমিক দিতে আসবে: নাম, প্রথম রোল, শেষ রোল। মাঝে কোনো রোল না থাকলে Leave out ঘরে লিখুন, যেমন 0007, 0012 বা 0020-0022।';
+ $('gHead').innerHTML=`<tr>${sc?'':'<th>Tag</th>'}<th>${sc?'Class':'School name'}</th><th>Roll from</th><th>Roll to</th><th>Start from</th><th>Leave out rolls</th><th>Students</th><th></th></tr>`;
+ $('gBody').innerHTML=G.map((c,i)=>`<tr>${sc?'':`<td><b>${TAGS[i]||'?'}</b></td>`}<td><input data-i="${i}" data-k="name" value="${esc(c.name)}"></td><td><input data-i="${i}" data-k="from" value="${esc(c.from)}"></td><td><input data-i="${i}" data-k="to" value="${esc(c.to)}"></td><td><select data-i="${i}" data-k="start" style="font-size:15px;padding:6px;width:100%"><option value="first">First roll</option><option value="last" ${c.start==='last'?'selected':''}>Last roll</option></select></td><td><input data-i="${i}" data-k="skip" value="${esc(c.skip||'')}" placeholder="12, 15"></td><td>${(c.from||c.to)&&!cnt(c.from,c.to,c.skip)?'<b style="color:#c00">check</b>':cnt(c.from,c.to,c.skip)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
+ $('gTotal').textContent='Total students: '+G.reduce((s,c)=>s+cnt(c.from,c.to,c.skip),0);drawPer();if(isSc())drawRoutine();
 }
 $('gBody').addEventListener('change',e=>{const t=e.target;if(t.dataset.k){M().groups[t.dataset.i][t.dataset.k]=t.value.trim();save();drawGroups();}});
 $('gBody').addEventListener('click',e=>{const d=e.target.dataset.d;if(d!=null){M().groups.splice(+d,1);save();drawGroups();}});
@@ -240,7 +249,7 @@ function seatAll(G,rooms,relaxed){
 }
 
 /* routine */
-function bases(){const b=[];M().groups.forEach(c=>{const x=base(c.name);if(x&&cnt(c.from,c.to)&&!b.includes(x))b.push(x);});return b;}
+function bases(){const b=[];M().groups.forEach(c=>{const x=base(c.name);if(x&&cnt(c.from,c.to,c.skip)&&!b.includes(x))b.push(x);});return b;}
 function drawRoutine(){
  const m=S.sc;if(!m.routine)m.routine=[];const B=bases();
  $('rtBody').innerHTML=m.routine.map((d,i)=>`<tr><td><input type="date" data-i="${i}" data-k="date" value="${esc(d.date)}"></td><td><div class="chk">${B.map(b=>`<label style="padding:4px 8px"><input type="checkbox" style="width:auto" data-i="${i}" data-b="${esc(b)}" ${(d.cls||[]).includes(b)?'checked':''}>${esc(b)}</label>`).join('')}</div></td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
@@ -278,7 +287,7 @@ function bestLanes(G,rooms,P,routine){
 }
 $('make').onclick=()=>{
  const m=M(),sc=isSc(),msg=$('msg');
- const G=[];m.groups.forEach((c,i)=>{const r=rollList(c.from,c.to);if(c.start==='last')r.reverse();if(r.length)G.push({label:sc?c.name:TAGS[i],full:sc?c.name:(c.name||'School '+TAGS[i]),rolls:r});});
+ const G=[];m.groups.forEach((c,i)=>{const r=rollsOf(c);if(c.start==='last')r.reverse();if(r.length)G.push({label:sc?c.name:TAGS[i],full:sc?c.name:(c.name||'School '+TAGS[i]),rolls:r});});
  G.forEach((g,i)=>g.i=i);
  const rooms=m.rooms.filter(r=>benches(r)>0);
  if(!G.length){msg.innerHTML='<div class="warn">রোল নম্বর লেখা নেই।</div>';return;}
@@ -299,7 +308,7 @@ $('make').onclick=()=>{
 
 /* ---------- per bench chooser ---------- */
 function drawPer(){
- const m=M(),tot=m.groups.reduce((s,c)=>s+cnt(c.from,c.to),0),have=m.rooms.reduce((s,r)=>s+benches(r),0);
+ const m=M(),tot=m.groups.reduce((s,c)=>s+cnt(c.from,c.to,c.skip),0),have=m.rooms.reduce((s,r)=>s+benches(r),0);
  const opts=[2,3,4].map(k=>({k,need:Math.ceil(tot/k),fit:have*k>=tot}));
  const auto=(opts.find(o=>o.fit)||opts[2]).k;
  if(!m.perManual||!opts.find(o=>o.k===m.per))m.per=auto;
@@ -355,8 +364,8 @@ $('mvGo').onclick=()=>{const p=curPlan(),gi=+$('mvG').value,from=findStu(gi,$('m
  save();render();
  msg.style.color='#1b5e20';msg.textContent='Moved: '+was+' → '+where([ri,bp[0],bp[1],k])+(other?' (swapped with '+(isSc()?p.groups[other[0]].label:p.groups[other[0]].full)+' '+other[1]+')':'');};
 function rr(a){if(!a.length)return '';const o=[];let s=a[0],p=a[0];
- for(let i=1;i<a.length;i++){if(nextOf(p,a[i]))p=a[i];else{o.push(s===p?esc(s):esc(s)+'–'+esc(p));s=p=a[i];}}
- o.push(s===p?esc(s):esc(s)+'–'+esc(p));return o.join(', ');}
+ for(let i=1;i<a.length;i++){if(nextOf(p,a[i]))p=a[i];else{o.push(s===p?esc(s):esc(s)+'–'+esc((splitRoll(p)||[0,p])[1]));s=p=a[i];}}
+ o.push(s===p?esc(s):esc(s)+'–'+esc((splitRoll(p)||[0,p])[1]));return o.join(', ');}
 let EDIT=false,PICK=null;
 $('edit').onclick=()=>{if(!M().plan)return;EDIT=!EDIT;PICK=null;$('edit').classList.toggle('sel',EDIT);$('editHint').style.display=EDIT?'':'none';render();};
 $('out').addEventListener('click',e=>{if(!EDIT)return;const t=e.target.closest('[data-pos]');if(!t)return;const pos=t.dataset.pos;
