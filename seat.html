@@ -7,14 +7,17 @@
 <style>
 :root{--ink:#111;--mut:#555;--line:#bbb;--soft:#f2f4f7;--acc:#0b4f8a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
-header{background:var(--acc);color:#fff;padding:12px 16px}
+body{margin:0;background:#eef2f6;color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+header{background:var(--acc);color:#fff;padding:14px 16px 12px}
+header p{margin:2px 0 0;font-size:14px;opacity:.9}
 header h1{margin:0;font-size:22px}
-.modes{display:flex;gap:8px;padding:10px 16px;background:var(--soft);position:sticky;top:0;z-index:5}
-.modes button{flex:1}
+.modes{display:flex;gap:0;padding:0 16px;background:var(--acc);position:sticky;top:0;z-index:5}
+.modes button{flex:1;border:none;border-radius:10px 10px 0 0;background:#3d74ab;color:#fff;font-size:16px;font-weight:700;margin:0 3px;min-height:46px}
+.modes button.sel{background:#eef2f6;color:var(--acc);border:none}
 main{max-width:1000px;margin:0 auto;padding:6px 16px 40px}
-.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0}
-.card h2{font-size:17px;margin:0 0 6px}
+.card{border:1px solid #d6dde6;border-radius:12px;padding:14px 16px;margin:14px 0;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{font-size:18px;margin:0 0 6px;color:#0b3a66;display:flex;align-items:center;gap:8px}
+.card h2 .no{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:15px;align-items:center;justify-content:center;flex:none}
 .hint{color:var(--mut);font-size:14px;margin:0 0 8px}
 button{font:inherit;font-size:15px;padding:9px 14px;border:1px solid #888;border-radius:8px;background:#fff;cursor:pointer;min-height:42px}
 button.main{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -122,24 +125,24 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 .slip .sn{font-size:14px;font-weight:700;line-height:1.1}
 .slip .sr{font-weight:800;line-height:1.05;margin:1px 0;word-break:break-word}
 .slip .sf{font-size:11px;font-weight:600;border-top:1px solid #000;padding-top:1px;margin-top:1px;line-height:1.1}
-.outbar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.outbar{background:#fff;border:1px solid #d6dde6;border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
 .outbar button{font-size:17px;padding:12px 18px}
 </style>
 </head>
 <body>
-<header><h1>Exam Seat Plan</h1></header>
+<header><h1>Exam Seat Plan</h1><p>পরীক্ষার সিট প্ল্যান · মাস্টাররোল · বেঞ্চের চিরকুট</p></header>
 <div class="modes noprint">
-<button id="mSc">School exam (V–X)</button>
-<button id="mMd">Madhyamik</button>
+<button id="mSc">School exam (Class V–X)</button>
+<button id="mMd">Madhyamik (outside schools)</button>
 </div>
 <main>
 <div class="noprint">
 <div class="card">
-<h2>1. Exam name</h2>
+<h2><span class="no">1</span>Exam details</h2>
 <div class="row"><label style="flex:1 1 240px">School name <input id="schoolName"></label><label style="flex:1 1 240px">Exam name <input id="title"></label><label style="flex:0 1 120px">Year <input id="year" type="number" min="2000" max="2100"></label></div>
 </div>
 <div class="card">
-<h2>2. Rooms</h2>
+<h2><span class="no">2</span>Rooms and doors</h2>
 <p class="hint">ঘরের নম্বর, বাঁদিকে কটা বেঞ্চ, ডানদিকে কটা বেঞ্চ। এই ক্রমে ঘর ভাগ হবে।</p>
 <table class="ed"><thead><tr><th>Room No.</th><th>Left benches</th><th>Right benches</th><th>Use</th><th>Door</th><th>Benches</th><th></th></tr></thead><tbody id="roomBody"></tbody></table>
 <div class="row"><button id="addRoom">+ Add room</button><b id="roomTotal"></b></div>
@@ -153,16 +156,16 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <div class="row"><button id="addG" class="main">+ Add new row</button><b id="gTotal"></b></div>
 </div>
 <div class="card" id="routineCard">
-<h2>Exam routine</h2>
+<h2><span class="no">R</span>Exam routine</h2>
 <p class="hint">কোন তারিখে কোন কোন ক্লাসের পরীক্ষা, টিক দিন। প্রত্যেক ছাত্রের সিট সব দিন একই থাকবে, রুটিন দেখে অ্যাপ এমনভাবে সাজাবে যাতে প্রতিদিন কম বেঞ্চ লাগে।</p>
 <table class="ed"><thead><tr><th style="width:150px">Date</th><th>Classes</th><th></th></tr></thead><tbody id="rtBody"></tbody></table>
 <button id="addRt">+ Add exam day</button>
 </div>
 <div class="card">
-<h2>4. Students per bench</h2>
+<h2><span class="no">4</span>Students per bench</h2>
 <p class="hint">মোট ছাত্র আর মোট বেঞ্চ দেখে হিসেব। সবুজ = সবাই ধরে যাবে। অ্যাপ নিজে সবচেয়ে কম জনেরটা বেছে নেয়, চাইলে অন্যটায় টিপুন।</p>
 <div id="perBox"></div>
-<h2 style="margin-top:12px">5. Make seat plan (একবার)</h2>
+<h2 style="margin-top:14px"><span class="no">5</span>Make seat plan</h2>
 <p class="hint">একবার বানালে প্ল্যান সেভ থাকবে। ঘর বা রোল বদলালে আবার বানাবেন।</p>
 <div class="row"><button class="main" id="make">Make seat plan</button><span id="planInfo" class="hint" style="margin:0"></span></div>
 <div id="msg"></div>
@@ -194,7 +197,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <p class="hint" id="editHint" style="display:none;margin:6px 0 0;color:#a00;font-weight:700">হাতে বদলানো চালু: প্রথমে একটা সিটে টিপুন (লাল দাগ হবে), তারপর অন্য সিটে টিপুন, দুজনের জায়গা অদলবদল হবে। ফাঁকা সিটে টিপলে ছাত্র সেখানে সরে যাবে। শেষ হলে আবার বোতামটা টিপুন।</p>
 </div>
 </div>
-<div class="outbar noprint" id="outBar" style="display:none"><button id="vPlan">Seat plan pages</button><button id="vSlip">Roll slips (cut and paste)</button><span style="flex-basis:100%;height:0"></span><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
+<div class="outbar noprint" id="outBar" style="display:none"><button id="vPlan">Seat plan and master roll</button><button id="vSlip">Roll slips for benches</button><span style="flex-basis:100%;height:0"></span><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
 <div id="out"></div>
 </main>
 <script>
@@ -272,7 +275,7 @@ $('addRoom').onclick=()=>{const R=M().rooms,last=R[R.length-1]||{left:9,right:10
 
 function drawGroups(){
  const G=M().groups,sc=isSc();
- $('gTitle').textContent=sc?'3. Classes and roll numbers':'3. Schools and roll numbers';
+ $('gTitle').innerHTML='<span class="no">3</span>'+(sc?'Classes and roll numbers':'Schools and roll numbers');
  $('gHint').textContent=sc?'প্রতি ক্লাস-সেকশনের রোল কত থেকে কত। মাঝে কোনো রোল না থাকলে Leave out ঘরে লিখুন, যেমন 12, 15 বা 20-22। সারা বছর মনে থাকবে।':'যে স্কুলগুলো মাধ্যমিক দিতে আসবে: নাম, প্রথম রোল, শেষ রোল। মাঝে কোনো রোল না থাকলে Leave out ঘরে লিখুন, যেমন 0007, 0012 বা 0020-0022। একই স্কুলের কয়েক রকম রোল থাকলে একই নাম দিয়ে আলাদা লাইনে লিখুন, অ্যাপ সেগুলো এক স্কুল ধরবে।';
  $('gHead').innerHTML=`<tr>${sc?'':'<th>Tag</th>'}<th>${sc?'Class':'School name'}</th><th>Roll from</th><th>Roll to</th><th>Start from</th><th>Leave out rolls</th><th>Students</th><th></th></tr>`;
  $('gBody').innerHTML=G.map((c,i)=>`<tr>${sc?'':`<td><b>${TAGS[i]||'?'}</b></td>`}<td><input data-i="${i}" data-k="name" value="${esc(c.name)}"></td><td><input data-i="${i}" data-k="from" value="${esc(c.from)}"></td><td><input data-i="${i}" data-k="to" value="${esc(c.to)}"></td><td><select data-i="${i}" data-k="start" style="font-size:15px;padding:6px;width:100%"><option value="first">First roll</option><option value="last" ${c.start==='last'?'selected':''}>Last roll</option></select></td><td><input data-i="${i}" data-k="skip" value="${esc(c.skip||'')}" placeholder="12, 15"></td><td>${(c.from||c.to)&&!cnt(c.from,c.to,c.skip)?'<b style="color:#c00">check</b>':cnt(c.from,c.to,c.skip)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
@@ -397,7 +400,7 @@ $('perBox').addEventListener('click',e=>{const k=+e.target.dataset.per;if(k){con
 function drawDay(){
  const m=M(),sc=isSc();drawMove();
  $('planInfo').textContent=m.plan?'Saved plan: '+m.plan.made:'No plan yet';
- $('dTitle').textContent=sc?'5. Exam day view':'5. Show plan';
+ $('dTitle').innerHTML='<span class="no">6</span>'+(sc?'Choose exam day, then view and print':'View and print');
  $('dayBox').style.display=sc?'':'none';
  const rt=(m.routine||[]);if(m.sel==null)m.sel=-1;
  $('daySel').innerHTML=`<option value="-1">All classes (full plan)</option>`+rt.map((d,i)=>`<option value="${i}" ${m.sel===i?'selected':''}>${esc(fmtDate(d.date)||'Day '+(i+1))}: ${esc((d.cls||[]).join(', '))}</option>`).join('');
