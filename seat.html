@@ -429,11 +429,11 @@ function render(){
   const blank='<div class="bw2 nob"><span class="bn">-</span><div class="bench"><span class="seat">-</span></div></div>';
   let Lh='',Rh='';for(let i=0;i<Math.max(r.L,r.R);i++){Lh+=i<r.L?bench(0,i):blank;Rh+=i<r.R?bench(1,i):blank;}
   const inRoom=G.filter(g=>d.per[g.i].rolls.length);
-  const dr=`<div class="door">${DOORSVG}<br>Door</div>`,dk='<div class="desk">Guard<br>desk</div>';
-  const fl=has('fl')?dr:dk,fr=has('fr')?dr:(has('fl')?dk:'');
+  const dr=`<div class="door">${DOORSVG}<br>Door</div>`,dk='<div class="desk" style="padding:4px 22px">Guard desk</div>';
+  const fl=has('fl')?dr:'',fr=has('fr')?dr:'';
   html+=`<div class="page"><div class="ph"><b>${esc(S.school)}</b><br>${esc(m.title)} — Seat plan</div>
   <div class="pmeta"><span class="rbadge">Room ${esc(r.no)}</span><span>${date?'Date: '+esc(date):''}</span><span>Students: ${d.n} · Benches: ${r.L+r.R}</span></div>
-  <div class="front"><div class="side">${fl}</div><div style="flex:1"><div class="frame"><div class="board">BLACKBOARD<small>Room ${esc(r.no)} · ${esc(m.title)}</small></div></div><div class="tray"></div></div><div class="side">${fr}</div></div>
+  <div class="front"><div class="side">${fl}</div><div style="flex:1"><div class="frame"><div class="board">BLACKBOARD<small>Room ${esc(r.no)} · ${esc(m.title)}</small></div></div><div class="tray"></div><div style="display:flex;justify-content:center;margin-top:6px">${dk}</div></div><div class="side">${fr}</div></div>
   <div class="hall2"><div></div><div class="hall"><div class="side-h">LEFT</div><div></div><div class="side-h">RIGHT</div></div><div></div><div class="wall">${has('lw')?dr:''}</div><div class="hall"><div class="colb">${Lh}</div><div class="aisle">${M().order==='zz'?'<span>Z</span><span>Z</span><span>Z</span>':'<span>↓</span><span>↓</span><span>U</span><span>↑</span><span>↑</span>'}</div><div class="colb">${Rh}</div></div><div class="wall">${has('rw')?dr:''}</div></div>
   <div class="back"><span>${has('bl')?dr:''}</span><span>${has('br')?dr:''}</span></div>
   <div class="leg">${inRoom.map(g=>`<span><i style="background:${g.col[1]}"></i>${sc?esc(g.label):esc(g.full)}: ${rr(d.per[g.i].rolls)} (${d.per[g.i].rolls.length})</span>`).join('')}</div></div>`;});
