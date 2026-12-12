@@ -120,7 +120,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <div class="noprint">
 <div class="card">
 <h2>1. Exam name</h2>
-<div class="row"><label style="flex:1 1 240px">School name <input id="schoolName"></label><label style="flex:1 1 240px">Exam name <input id="title"></label></div>
+<div class="row"><label style="flex:1 1 240px">School name <input id="schoolName"></label><label style="flex:1 1 240px">Exam name <input id="title"></label><label style="flex:0 1 120px">Year <input id="year" type="number" min="2000" max="2100"></label></div>
 </div>
 <div class="card">
 <h2>2. Rooms</h2>
@@ -205,6 +205,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const M=()=>S[S.mode];
 const isSc=()=>S.mode==='sc';
+const fullTitle=m=>{const t=String(m.title||'').trim(),y=String(m.year||'').trim();return y&&!t.includes(y)?(t+' '+y).trim():t;};
 const base=l=>String(l).split('-')[0].trim();
 
 function splitRoll(x){const m=String(x).match(/^(.*?)(\d+)$/);return m?[m[1],m[2]]:null;}
@@ -263,6 +264,7 @@ $('addG').onclick=()=>{if(!isSc()&&M().groups.length>=10)return;M().groups.push(
 
 $('schoolName').oninput=e=>{S.school=e.target.value;save()};
 $('title').oninput=e=>{M().title=e.target.value;save()};
+$('year').oninput=e=>{M().year=e.target.value.trim();save()};$('year').onchange=render;$('title').onchange=render;
 
 /* ---------- seating ---------- */
 function seatAll(G,rooms,relaxed){
@@ -436,7 +438,7 @@ async function makePdf(){
    msg.textContent='PDF তৈরি হচ্ছে… '+(i+1)+'/'+pages.length;
   }
   box.remove();
-  const name=(M().title||'Seat plan').replace(/[^A-Za-z0-9 _.-]/g,'').trim()+'.pdf';
+  const name=(fullTitle(M())||'Seat plan').replace(/[^A-Za-z0-9 _.-]/g,'').trim()+'.pdf';
   pdf.save(name||'Seat plan.pdf');
   msg.style.color='#1b5e20';msg.textContent='PDF ডাউনলোড হয়েছে: '+name;
  }catch(e){msg.style.color='#c00';msg.textContent='PDF তৈরি হয়নি। Chrome দিয়ে খুলে আবার চেষ্টা করুন।';}
@@ -463,7 +465,7 @@ function render(){
  const G=p.groups.map((g,i)=>Object.assign({},g,{i,col:COL[i%COL.length],on:sc&&!EDIT&&m.sel>=0&&(m.routine||[])[m.sel]?(m.routine[m.sel].cls||[]).includes(base(g.label)):true}));
  applyStyle();
  const date=sc&&m.sel>=0&&(m.routine||[])[m.sel]?fmtDate(m.routine[m.sel].date):'';
- const head=(sub,extra)=>`<div class="ph"><b>${esc(S.school)}</b><br>${esc(m.title)} — ${sub}</div><div class="pmeta">${extra}</div>`;
+ const head=(sub,extra)=>`<div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))} — ${sub}</div><div class="pmeta">${extra}</div>`;
  const bno=(r,col,row)=>col===0?row+1:r.L+row+1;
  const lr=b=>ranges(b);
  // collect
@@ -504,9 +506,9 @@ function render(){
   const inRoom=G.filter(g=>d.per[g.i].rolls.length);
   const dr=`<div class="door">${DOORSVG}<br>Door</div>`,dk='<div class="desk" style="padding:4px 22px">Guard desk</div>';
   const fl=has('fl')?dr:'',fr=has('fr')?dr:'';
-  html+=`<div class="page"><div class="ph"><b>${esc(S.school)}</b><br>${esc(m.title)} — Seat plan</div>
+  html+=`<div class="page"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))} — Seat plan</div>
   <div class="pmeta"><span class="rbadge">Room ${esc(r.no)}</span><span>${date?'Date: '+esc(date):''}</span><span>Students: ${d.n} · Benches: ${r.L+r.R}</span></div>
-  <div class="front"><div class="side">${fl}</div><div style="flex:1"><div class="frame"><div class="board">BLACKBOARD<small>Room ${esc(r.no)} · ${esc(m.title)}</small></div></div><div class="tray"></div><div style="display:flex;justify-content:center;margin-top:6px">${dk}</div></div><div class="side">${fr}</div></div>
+  <div class="front"><div class="side">${fl}</div><div style="flex:1"><div class="frame"><div class="board">${esc(fullTitle(m))}<small>Room ${esc(r.no)}</small></div></div><div class="tray"></div><div style="display:flex;justify-content:center;margin-top:6px">${dk}</div></div><div class="side">${fr}</div></div>
   <div class="hall2" style="--z:${z}"><div class="hall"><div class="side-h">LEFT</div><div></div><div class="side-h">RIGHT</div></div><div class="hall"><div class="colb">${Lh}</div><div class="aisle">${M().order==='zz'?'<span>Z</span><span>Z</span><span>Z</span>':'<span>↓</span><span>↓</span><span>U</span><span>↑</span><span>↑</span>'}</div><div class="colb">${Rh}</div></div></div>
   <div class="back"><span>${has('bl')?dr:''}</span><span>${has('br')?dr:''}</span></div>
   <div class="leg">${inRoom.map(g=>`<span><i style="background:${g.col[1]}"></i>${sc?esc(g.label):esc(g.full)}: ${rr(d.per[g.i].rolls)} (${d.per[g.i].rolls.length})</span>`).join('')}</div></div>`;});
@@ -514,7 +516,7 @@ function render(){
 }
 
 function setMode(x){S.mode=x;save();$('routineCard').style.display=x==='sc'?'':'none';if(x==='sc')drawRoutine();$('mSc').classList.toggle('sel',x==='sc');$('mMd').classList.toggle('sel',x==='md');
- $('title').value=M().title||'';$('msg').innerHTML='';drawRooms();drawGroups();drawDay();render();}
+ {const m=M();if(!m.year){const d=new Date();m.year=String(d.getFullYear()+(S.mode==='md'&&d.getMonth()>=5?1:0));save();}$('year').value=m.year;}$('title').value=M().title||'';$('msg').innerHTML='';drawRooms();drawGroups();drawDay();render();}
 $('mSc').onclick=()=>setMode('sc');$('mMd').onclick=()=>setMode('md');
 $('schoolName').value=S.school;
 setMode(S.mode||'sc');applyStyle();
