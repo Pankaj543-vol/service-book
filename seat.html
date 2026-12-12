@@ -224,7 +224,7 @@ function skipTest(skip){
   if(m){let a=BigInt(m[1]),b=BigInt(m[2]);if(b<a)[a,b]=[b,a];for(let x=a;x<=b&&x-a<2000n;x++)nums.push([x,Math.max(m[1].length,4)]);}
   else if(/^\d+$/.test(e))nums.push([BigInt(e),Math.max(e.length,4)]);
   else ex.push(e);});
- return r=>{if(ex.includes(r))return true;const d=r.replace(/\D/g,'');return nums.some(([v,k])=>d.length&&BigInt(d.slice(-k))===v);};
+ return r=>{if(ex.includes(r))return true;const sp=splitRoll(r),d=sp?sp[1]:'';return nums.some(([v,k])=>d.length&&BigInt(d.slice(-k))===v);};
 }
 function rollsOf(c){const t=skipTest(c.skip);return rollList(c.from,c.to).filter(r=>!t(r));}
 const cnt=(f,t,skip)=>rollsOf({from:f,to:t,skip}).length;
