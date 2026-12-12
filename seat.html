@@ -111,6 +111,12 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 .pdfmode .page{border:none;margin:0;padding:10px 8px;width:760px}
 .pdfmode .bw table.mr{font-size:11px}.pdfmode .bw table.mr td,.pdfmode .bw table.mr th{padding:1px 4px}.pdfmode .bw h3{font-size:13px;margin:2px 0}.pdfmode .bw{gap:6px}
 .pdfmode .colb{gap:0}.pdfmode .bench{padding:3px 4px}.pdfmode .seat{font-size:15px;padding:1px 1px 2px;line-height:1.05}.pdfmode .seat small{font-size:10.5px}.pdfmode .board{padding:7px 6px;font-size:20px}.pdfmode .front{margin:2px 0 8px}.pdfmode .leg{font-size:12.5px;padding:4px 8px;margin-top:6px}.pdfmode .ph b{font-size:16px}.pdfmode .seat.pick{outline:none}
+.slipp{padding:4mm 2mm!important}
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:30.2mm;border-top:1px dashed #000;border-left:1px dashed #000}
+.slip{border-right:1px dashed #000;border-bottom:1px dashed #000;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2mm;color:#000;overflow:hidden}
+.slip .sn{font-size:13px;font-weight:700;line-height:1.15}
+.slip .sr{font-size:22px;font-weight:800;line-height:1.1;margin:2px 0;word-break:break-word}
+.slip .sf{font-size:11px;font-weight:600;border-top:1px solid #000;padding-top:2px;margin-top:2px}
 .outbar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
 .outbar button{font-size:17px;padding:12px 18px}
 </style>
@@ -183,7 +189,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <p class="hint" id="editHint" style="display:none;margin:6px 0 0;color:#a00;font-weight:700">হাতে বদলানো চালু: প্রথমে একটা সিটে টিপুন (লাল দাগ হবে), তারপর অন্য সিটে টিপুন, দুজনের জায়গা অদলবদল হবে। ফাঁকা সিটে টিপলে ছাত্র সেখানে সরে যাবে। শেষ হলে আবার বোতামটা টিপুন।</p>
 </div>
 </div>
-<div class="outbar noprint" id="outBar" style="display:none"><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
+<div class="outbar noprint" id="outBar" style="display:none"><button id="vPlan">Seat plan pages</button><button id="vSlip">Roll slips (cut and paste)</button><span style="flex-basis:100%;height:0"></span><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
 <div id="out"></div>
 </main>
 <script>
@@ -453,6 +459,7 @@ async function makePdf(){
  }catch(e){msg.style.color='#c00';msg.textContent='PDF তৈরি হয়নি। Chrome দিয়ে খুলে আবার চেষ্টা করুন।';}
 }
 $('dlPdf').onclick=makePdf;
+$('vPlan').onclick=()=>{S.view='plan';save();render();};$('vSlip').onclick=()=>{S.view='slips';save();render();};
 $('pr2').onclick=()=>{try{window.print()}catch(e){}};
 const STYLES=[['wood','1. Wooden'],['line','2. Black line'],['solid','3. Dark seat'],['simple','4. Simple box']];
 function applyStyle(){const st=S.bench||'wood';$('out').className=(EDIT?'editing ':'')+'bs-'+st+(S.bw?' bw-prev':'');
@@ -485,6 +492,14 @@ function render(){
  const grand=data.reduce((s,d)=>s+d.n,0);
  if(!grand){out.innerHTML='<div class="warn noprint">এই দিনে কোনো ক্লাস বাছা হয়নি।</div>';return;}
  const dayClasses=G.filter(g=>g.on).map(g=>esc(g.label)).join(', ');
+ $('vPlan').classList.toggle('sel',S.view!=='slips');$('vSlip').classList.toggle('sel',S.view==='slips');
+ if(S.view==='slips'){
+  const sl=[];data.forEach(d=>{const r=d.r;const ord=[];for(let i=0;i<r.L;i++)ord.push([0,i]);for(let i=0;i<r.R;i++)ord.push([1,i]);
+   ord.forEach(([c,row])=>r.grid[c][row].forEach((x,k)=>{if(x&&G[x[0]].on){const g=G[x[0]];
+    const seat=r.P===2?(k===0?'Left seat':'Right seat'):'Seat '+(k+1);
+    sl.push(`<div class="slip"><div class="sn">${esc(sc?g.label:g.full)}</div><div class="sr">${esc(x[1])}</div><div class="sf">Room ${esc(r.no)} · Bench ${bno(r,c,row)} · ${seat}</div></div>`);}}));});
+  const PER=27;let h='';for(let i=0;i<sl.length;i+=PER)h+=`<div class="page slipp"><div class="sgrid">${sl.slice(i,i+PER).join('')}</div></div>`;
+  out.innerHTML=h;$('outBar').style.display='';applyStyle();return;}
  // master roll
  let rows='';
  data.forEach(d=>{if(!d.n)return;const used=G.filter(g=>d.per[g.i].rolls.length);
