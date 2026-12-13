@@ -149,9 +149,11 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 .dkGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .dkSide{font-weight:900;text-align:center;font-size:14px;letter-spacing:1px;background:#000;color:#fff;padding:2px}
 .dkT{width:100%;border-collapse:collapse;table-layout:fixed}.dkT th{background:#e6e6e6;border:1.5px solid #000;font-size:12px;padding:2px}
-.dkT td{border:1.5px solid #000;padding:2px 4px;text-align:center;line-height:1.15;vertical-align:middle}
-.dkT td small{display:block;font-size:9.5px;font-weight:700}.dkT td b{display:block;font-size:13px;font-weight:900;word-break:break-word}
-.dkT .dkB{width:15%;font-size:16px;font-weight:900}.dkE{font-size:11px;font-weight:700}
+.dkT td{border:1.5px solid #000;padding:3px 3px;text-align:center;line-height:1.15;vertical-align:middle}
+.dkT td small{display:block;font-size:8px;font-weight:700;line-height:1.05}.dkT td b{display:block;font-size:12.5px;font-weight:900;white-space:nowrap;line-height:1.1}.dkP{display:block;font-size:10px}
+.dkC{display:flex;align-items:stretch;gap:3px;height:100%}.dkI{flex:1 1 62%;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.dkR{flex:0 0 36%;border:1.5px solid #000;border-radius:3px;position:relative;min-height:9mm}.dkR span{position:absolute;top:0;left:2px;font-size:7.5px;font-weight:700}
+.dkT .dkB{width:11%;font-size:16px;font-weight:900}.dkE{font-size:11px;font-weight:700}
 .dpost{text-align:center;color:#000}
 .dps{font-size:15px;font-weight:700}
 .dpr{font-size:56px;font-weight:900;letter-spacing:2px;margin-top:6px;line-height:1.1}
@@ -262,7 +264,7 @@ const KEY='seatplan_v2';
 const COL=[['#cfe3f8','#06305a'],['#fddcaa','#4a2a00'],['#cdeec3','#123d08'],['#f6cddd','#55102c'],['#ddd6f6','#251a5e'],['#c9ede8','#073f39'],['#f5d0c4','#521a08'],['#e3e3e3','#1a1a1a'],['#f3efb0','#3d3800'],['#d8e7c4','#2a3f10']];
 const TAGS='ABCDEFGHIJ';
 const TEN={};
-const TBN={'Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'তোমাদের রুম খুঁজে নাও','FIND YOUR BENCH':'তোমাদের বেঞ্চ খুঁজে নাও','ROOM':'রুম','Invigilator sheet':'গার্ডের তালিকা','Benches used':'ব্যবহৃত বেঞ্চ','Per bench':'প্রতি বেঞ্চে','Page':'পাতা','Total in this room':'এই রুমে মোট'};
+const TBN={'Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'তোমাদের রুম খুঁজে নাও','FIND YOUR BENCH':'তোমাদের বেঞ্চ খুঁজে নাও','ROOM':'রুম','Invigilator sheet':'গার্ডের তালিকা','Remarks':'মন্তব্য','Benches used':'ব্যবহৃত বেঞ্চ','Per bench':'প্রতি বেঞ্চে','Page':'পাতা','Total in this room':'এই রুমে মোট'};
 const USES=[['share','Use'],['full','Fill full'],['empty','Keep empty']];
 function benchOrder(L,R,mode){const o=[];
  if(mode==='zz'){for(let i=0;i<Math.max(L,R);i++){const a=i<L?[0,i]:null,b=i<R?[1,i]:null;(i%2?[b,a]:[a,b]).forEach(x=>{if(x)o.push(x)});}}
@@ -593,7 +595,7 @@ function render(){
  $('vPlan').classList.toggle('sel',S.view!=='slips'&&S.view!=='gate'&&S.view!=='bench'&&S.view!=='door'&&S.view!=='sticker'&&S.view!=='desk');$('vGate').classList.toggle('sel',S.view==='gate');$('vBench').classList.toggle('sel',S.view==='bench');$('vDoor').classList.toggle('sel',S.view==='door');$('vStk').classList.toggle('sel',S.view==='sticker');$('vDesk').classList.toggle('sel',S.view==='desk');$('lEn').classList.toggle('sel',S.lang!=='bn');$('lBn').classList.toggle('sel',S.lang==='bn');$('vSlip').classList.toggle('sel',S.view==='slips');
  if(S.view==='desk'){
   let h='';data.forEach(d=>{if(!d.n)return;const r=d.r,P=r.P,used=G.filter(g=>d.per[g.i].rolls.length);
-   const cell=x=>x&&G[x[0]].on?`<small>${esc(sc?G[x[0]].label:G[x[0]].full)}</small><b>${esc(x[1])}</b>`:`<span class="dkE">${L_('Empty')}</span>`;
+   const dkRoll=v=>{v=String(v);const i=v.lastIndexOf(' ');return i>0&&v.length>10?`<span class="dkP">${esc(v.slice(0,i))}</span>${esc(v.slice(i+1))}`:esc(v);};const cell=x=>x&&G[x[0]].on?`<div class="dkC"><div class="dkI"><small>${esc(sc?G[x[0]].label:G[x[0]].full)}</small><b>${dkRoll(x[1])}</b></div><div class="dkR"><span>${L_('Remarks')}</span></div></div>`:`<span class="dkE">${L_('Empty')}</span>`;
    const rh=Math.min(18,Math.floor(196/Math.max(r.L,r.R,1)));const side=(c,n,title)=>{let rows='';for(let i=0;i<n;i++){const b=r.grid[c][i];rows+=`<tr style="height:${rh}mm"><td class="dkB">${bno(r,c,i)}</td>${b.map(x=>`<td>${cell(x)}</td>`).join('')}</tr>`;}
     return `<div><div class="dkSide">${title}</div><table class="dkT"><thead><tr><th class="dkB">${L_('Bench')}</th>${Array.from({length:P},(_,k)=>`<th>${P===2?(k?L_('Right'):L_('Left')):L_('Seat')+' '+(k+1)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;};
    const usedB=[0,1].reduce((x,c)=>x+r.grid[c].filter(b=>b.some(y=>y&&G[y[0]].on)).length,0);
