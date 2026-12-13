@@ -341,31 +341,43 @@ $('year').oninput=e=>{M().year=e.target.value.trim();save()};$('year').onchange=
 /* ---------- seating ---------- */
 function seatAll(G,rooms,relaxed){
  G.forEach(g=>g.p=0);
- let remaining=G.reduce((s,g)=>s+g.rolls.length,0);
+ let remaining=G.reduce((s,g)=>s+g.rolls.length,0);const T=remaining;
  const tg=rooms.map(()=>0);let left=remaining;
  rooms.forEach((r,i)=>{if(r.use==='full'){tg[i]=Math.min(cap(r),left);left-=tg[i];}});
  const sh=rooms.map((r,i)=>i).filter(i=>rooms[i].use!=='full');let shCap=sh.reduce((s,i)=>s+cap(rooms[i]),0);
  sh.forEach((i,k)=>{const c=cap(rooms[i]);tg[i]=k===sh.length-1?Math.min(c,left):Math.min(c,Math.round(left*c/(shCap||1)));left-=tg[i];shCap-=c;});
  if(left>0)rooms.forEach((r,i)=>{const add=Math.min(cap(r)-tg[i],left);tg[i]+=add;left-=add;});
+ /* each school is shared out over the rooms in the same proportion, so no room ends up with one school only */
+ const Q=rooms.map(()=>G.map(()=>0)),un=G.map(g=>g.rolls.length);
+ rooms.forEach((r,ri)=>{if(!tg[ri])return;const fr=[];let sum=0;
+  G.forEach((g,gi)=>{const exact=g.rolls.length*tg[ri]/(T||1),q=Math.min(un[gi],Math.floor(exact));Q[ri][gi]=q;un[gi]-=q;sum+=q;fr.push([exact-Math.floor(exact),gi]);});
+  fr.sort((a,b)=>b[0]-a[0]);for(const [,gi] of fr){if(sum>=tg[ri])break;if(un[gi]>0){Q[ri][gi]++;un[gi]--;sum++;}}});
+ G.forEach((g,gi)=>{for(let ri=rooms.length-1;ri>=0&&un[gi]>0;ri--){if(tg[ri]){Q[ri][gi]+=un[gi];un[gi]=0;}}});
+ const carry=G.map(()=>0);
  const out=rooms.map((r,ri)=>{
   const L=+r.left||0,R=+r.right||0,P=M().per||2,c=cap(r,P);
   const grid=[Array.from({length:L},()=>Array(P).fill(0)),Array.from({length:R},()=>Array(P).fill(0))];
-  let target=tg[ri];let placed=0;
+  const q=G.map((g,gi)=>Q[ri][gi]+carry[gi]);let placed=0;const target=Math.min(c,q.reduce((a,b)=>a+b,0));
   const order=benchOrder(L,R,M().order);
   for(const [col,row] of order){for(let s=0;s<P;s++){
    if(placed>=target)break;
-   const left=G.filter(g=>g.p<g.rolls.length);if(!left.length)break;
+   const left=G.filter(g=>g.p<g.rolls.length&&q[g.i]>0);if(!left.length)break;
    const b=grid[col][row],gid=x=>x?x[0]:-1;
    const side=[gid(b[s-1]),gid(b[s+1])];
    const near=[grid[col][row-1],grid[col][row+1]].map(x=>x?gid(x[s]):-1);
-   const best=a=>a.sort((x,y)=>(y.rolls.length-y.p)-(x.rolls.length-x.p)||x.i-y.i)[0];
+   const best=a=>a.sort((x,y)=>q[y.i]-q[x.i]||x.i-y.i)[0];
    let g=best(left.filter(x=>!side.includes(x.i)&&!near.includes(x.i)))||best(left.filter(x=>!side.includes(x.i)));
    if(!g&&relaxed)g=best(left);
-   if(g){b[s]=[g.i,g.rolls[g.p++]];placed++;}
+   if(g){b[s]=[g.i,g.rolls[g.p++]];q[g.i]--;placed++;}
   }}
+  G.forEach((g,gi)=>carry[gi]=Math.max(0,q[gi]));
   remaining-=placed;
   return {no:r.no,id:r.id,L,R,P,grid};
  });
+ /* anyone still without a seat goes into any free seat that keeps schools apart (or any free seat when relaxed) */
+ if(remaining>0)for(const pass of relaxed?[0,1]:[0])out.forEach(r=>{[0,1].forEach(c=>r.grid[c].forEach(b=>{for(let s=0;s<b.length;s++){if(b[s]||remaining<=0)continue;
+  const g=G.filter(x=>x.p<x.rolls.length&&(pass||(!(b[s-1]&&b[s-1][0]===x.i)&&!(b[s+1]&&b[s+1][0]===x.i)))).sort((x,y)=>(y.rolls.length-y.p)-(x.rolls.length-x.p))[0];
+  if(g){b[s]=[g.i,g.rolls[g.p++]];remaining--;}}}));});
  return {rooms:out,rest:remaining};
 }
 
