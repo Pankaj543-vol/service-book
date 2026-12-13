@@ -620,11 +620,11 @@ function render(){
   const du=m.duty;if(!du||!du.days||!du.days.length){out.innerHTML='<div class="warn noprint">ওপরের "Invigilation duty" অংশে পরীক্ষার দিন যোগ করে প্রতিটা রুমে শিক্ষক বাছুন।</div>';$('outBar').style.display='';return;}
   const N=m.dPer||2,rms=dutyRooms();let h='';const rH=n=>Math.min(24,Math.floor(210/Math.max(n,1)));
   du.days.forEach((dy,di)=>{let rows='';rms.forEach(room=>{const dd=data.find(x=>x.r.id===room.id);const ts=(dy.t||{})[room.id]||[];
-    rows+=`<tr style="height:${rH(rms.length)}mm"><td class="rm">${esc(room.no)}</td><td style="text-align:center">${dd?dd.n:''}</td>${Array.from({length:N},(_,k)=>{const t=ts[k]||{};return `<td class="nm">${esc(t.name||'')}</td><td class="sc">${esc(t.school||'')}</td><td></td>`;}).join('')}</tr>`;});
+    rows+=`<tr style="height:${rH(rms.length)}mm"><td class="rm">${esc(room.no)}</td>${Array.from({length:N},(_,k)=>{const t=ts[k]||{};return `<td class="nm">${esc(t.name||'')}</td><td class="sc">${esc(t.school||'')}</td><td></td>`;}).join('')}</tr>`;});
    h+=`<div class="page dutyp"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}</div><div class="gt">${L_('INVIGILATION DUTY LIST')}</div>
    <div class="dmeta"><span>${L_('Date')}: ${esc(dy.date)}</span><span>${L_('Subject')}: ${esc(dy.subject||'')}</span><span>${L_('Day')} ${di+1}</span></div>
-   <table class="dtab"><thead><tr><th rowspan="2" style="width:8%">${L_('Room')}</th><th rowspan="2" style="width:8%">${L_('Students')}</th>${Array.from({length:N},(_,k)=>`<th colspan="3">${L_('Teacher')} ${k+1}</th>`).join('')}</tr>
-   <tr>${Array.from({length:N},()=>`<th>${L_('Name')}</th><th>${L_('School')}</th><th>${L_('Signature')}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+   <table class="dtab"><colgroup><col style="width:7%">${Array.from({length:N},()=>`<col style="width:${N===2?14:9.5}%"><col style="width:${N===2?10.5:8}%"><col style="width:${N===2?22:13.5}%">`).join('')}</colgroup><thead><tr><th rowspan="2">${L_('Room')}</th>${Array.from({length:N},(_,k)=>`<th colspan="3">${L_('Teacher')} ${k+1}</th>`).join('')}</tr>
+   <tr>${Array.from({length:N},()=>`<th style="width:${N===2?15:10}%">${L_('Name')}</th><th style="width:${N===2?11:8}%">${L_('School')}</th><th style="width:${N===2?20.5:13}%">${L_('Signature')}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
    <div class="sign" style="margin-top:28px"><span>${L_('Centre Secretary')}: ____________</span><span>${L_('Head of Institution')}: ____________</span></div></div>`;});
   const who={};du.days.forEach((dy,di)=>rms.forEach(room=>((dy.t||{})[room.id]||[]).forEach(t=>{if(!t||!t.name)return;const k=t.name+'|'+t.school;(who[k]=who[k]||{t,d:{}}).d[di]=room.no;})));
   const list=Object.values(who).sort((a,b)=>(a.t.school===S.school?0:1)-(b.t.school===S.school?0:1)||a.t.school.localeCompare(b.t.school)||a.t.name.localeCompare(b.t.name));
