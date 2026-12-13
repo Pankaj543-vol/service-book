@@ -266,6 +266,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <div style="margin-top:12px"><b>Bench design</b> <span class="hint">(সাদা-কালো প্রিন্টে যেমন দেখাবে)</span>
 <div class="dprev" id="dPrev"></div>
 <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:15px"><input type="checkbox" id="bwChk" style="width:auto"> Show page in black and white</label></div>
+<div id="sideBox" style="border:1px solid #c9a227;border-radius:8px;padding:8px 10px;margin-top:10px;display:none"></div>
 <div id="moveBox" style="border:1px dashed #888;border-radius:8px;padding:8px 10px;margin-top:10px">
 <b>Move one student</b>
 <div class="row">
@@ -504,7 +505,7 @@ $('make').onclick=()=>{
  else{res=seatMd(G,rooms,false);
   if(res.rest>0&&m.pairMode==='never'){const pc=pairCalc();msg.innerHTML=`<div class="warn" style="background:#fde2e2;border-color:#c00"><b>প্ল্যান বানানো হয়নি।</b> "কাউকে পাশাপাশি নয়" নিয়মে ${res.rest} জনের জায়গা হচ্ছে না। এই নিয়মে মোট ${pc.need2}টা বেঞ্চ লাগবে, আছে ${pc.B}টা, অর্থাৎ <b>আরও ${Math.max(1,pc.need2-pc.B)}টা বেঞ্চ</b> দরকার। ঘর যোগ করুন, অথবা ওপরে "সবাইকে বসাও" পথটা বাছুন।</div>`;return;}
   if(res.rest>0){res=seatMd(G,rooms,true);relaxed=true;}}
- m.plan={made:new Date().toLocaleString('en-GB'),groups:G.map(g=>({label:g.label,full:g.full})),rooms:res.rooms};
+ PAIRMSG=[];m.plan={made:new Date().toLocaleString('en-GB'),groups:G.map(g=>({label:g.label,full:g.full})),rooms:res.rooms};
  m.sel=-1;save();
  let t=`Students: ${total} · Seats: ${seats} · Empty seats: ${Math.max(0,seats-total)}.`;
  if(res.rest>0)msg.innerHTML=`<div class="warn">${t} আরও ${res.rest} জনের জায়গা নেই — ঘর বা বেঞ্চ বাড়ান।</div>`;
@@ -584,6 +585,45 @@ $('mvGo').onclick=()=>{const p=curPlan(),gi=+$('mvG').value,from=findStu(gi,$('m
  const stu=fr[from[3]];fr[from[3]]=other;to[k]=stu;
  save();render();
  msg.style.color='#1b5e20';msg.textContent='Moved: '+was+' → '+where([ri,bp[0],bp[1],k])+(other?' (swapped with '+(isSc()?p.groups[other[0]].label:p.groups[other[0]].full)+' '+other[1]+')':'');};
+/* same-school pairs list + fix */
+function pinSet(){const m=M(),set=new Set();(m.fixed||[]).filter(f=>f.room&&f.school).forEach(f=>{const k=String(f.school).trim().toLowerCase();fixRolls(f).forEach(r=>set.add(k+'|'+r));});return set;}
+function pairList(){const p=curPlan(),o=[];if(!p)return o;
+ p.rooms.forEach((r,ri)=>r.grid.forEach((col,c)=>col.forEach((b,row)=>{for(let k=0;k+1<b.length;k++)if(b[k]&&b[k+1]&&b[k][0]===b[k+1][0])o.push({ri,c,row,k});})));return o;}
+function benchPairs(b){let n=0;for(let k=0;k+1<b.length;k++)if(b[k]&&b[k+1]&&b[k][0]===b[k+1][0])n++;return n;}
+function fixOne(x){const p=curPlan(),pin=pinSet(),key=s=>String(p.groups[s[0]].full).trim().toLowerCase()+'|'+s[1];
+ const B=p.rooms[x.ri].grid[x.c][x.row];
+ for(const k of [x.k+1,x.k]){const a=B[k];if(!a)continue;const ap=pin.has(key(a));
+  const order=[x.ri].concat(p.rooms.map((_,i)=>i).filter(i=>i!==x.ri));
+  for(const ri of order){if(ri!==x.ri&&ap)continue;const r=p.rooms[ri];
+   for(let c=0;c<2;c++)for(let row=0;row<r.grid[c].length;row++){const T=r.grid[c][row];if(T===B)continue;
+    for(let j=0;j<T.length;j++){const t=T[j];if(t&&t[0]===a[0])continue;if(t&&ri!==x.ri&&pin.has(key(t)))continue;
+     const before=benchPairs(B)+benchPairs(T);B[k]=t||null;T[j]=a;const after=benchPairs(B)+benchPairs(T);
+     if(after<before){return {a,t,from:[x.ri,x.c,x.row,k],to:[ri,c,row,j]};}
+     B[k]=a;T[j]=t;}}}}
+ return null;}
+let PAIRMSG=[];
+function fixMsg(x,res){const p=curPlan(),r=p.rooms[x.ri],bn=benchNo(r,x.c,x.row);
+ if(!res)return {ok:false,t:`Room ${r.no} Bench ${bn}: বদলানোর মতো জায়গা পাওয়া যায়নি`+(pinSet().size?' (বাঁধা রোলের ছাত্র অন্য রুমে যায় না)':'')+'। দরকার হলে নিচের Move one student দিয়ে নিজে সরান।'};
+ const r2=p.rooms[res.to[0]];
+ return {ok:true,t:`Room ${r.no} Bench ${bn}: ${res.a[1]} ↔ `+(res.t?`Room ${r2.no} Bench ${benchNo(r2,res.to[1],res.to[2])} এর ${res.t[1]} অদলবদল হলো`:`Room ${r2.no} Bench ${benchNo(r2,res.to[1],res.to[2])} এর ফাঁকা সিটে সরানো হলো`)};}
+function drawPairs(){const box=$('sideBox'),p=curPlan();if(!box)return;
+ if(isSc()||!p){box.style.display='none';return;}box.style.display='';
+ const L=pairList(),lk=mdLocked();
+ const msgs=PAIRMSG.map(m=>`<div class="${m.ok?'ok':'warn'}" style="margin:4px 0;font-size:14px">${esc(m.t)}</div>`).join('');
+ if(!L.length){box.innerHTML=`<b>Same school side by side:</b> কেউ পাশাপাশি নেই।`+msgs;return;}
+ box.innerHTML=`<b>Same school side by side: ${L.length} ${L.length>1?'benches':'bench'}</b>
+ <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:15px;margin-top:6px">
+ <tr style="background:#f3f3f3"><th style="text-align:left;padding:4px">Room</th><th style="text-align:left;padding:4px">Bench</th><th style="text-align:left;padding:4px">School</th><th style="text-align:left;padding:4px">Rolls</th><th></th></tr>`+
+ L.map((x,i)=>{const r=p.rooms[x.ri],b=r.grid[x.c][x.row];return `<tr style="border-top:1px solid #ddd"><td style="padding:4px">${esc(r.no)}</td><td style="padding:4px">${benchNo(r,x.c,x.row)}</td><td style="padding:4px">${esc(p.groups[b[x.k][0]].full)}</td><td style="padding:4px">${esc(b[x.k][1])}, ${esc(b[x.k+1][1])}</td><td style="padding:4px">${lk?'':`<button data-fx="${i}">Fix</button>`}</td></tr>`;}).join('')+
+ `</table></div>`+(lk?'<div class="hint">লক আছে, বদলাতে পাসওয়ার্ড দিয়ে খুলুন।</div>':`<div class="row" style="margin-top:6px"><button id="fxAll">Fix all</button></div>`)+msgs;}
+$('sideBox').addEventListener('click',e=>{if(mdLocked())return;const t=e.target;
+ if(t.dataset.fx!=null){const x=pairList()[+t.dataset.fx];if(!x)return;const res=fixOne(x);PAIRMSG=[fixMsg(x,res)];if(res)save();render();return;}
+ if(t.id==='fxAll'){let before=pairList().length,fixed=0,guard=0,fails=[];
+  while(guard++<500){const L=pairList();let done=false;for(const x of L){if(fails.some(f=>f.ri===x.ri&&f.c===x.c&&f.row===x.row&&f.k===x.k))continue;const res=fixOne(x);if(res){fixed++;done=true;break;}fails.push(x);}if(!done)break;}
+  const left=pairList();
+  PAIRMSG=[{ok:true,t:`${fixed}টা অদলবদল হলো। আগে ${before}টা বেঞ্চে পাশাপাশি ছিল, এখন ${left.length}টা।`}];
+  if(left.length)PAIRMSG.push({ok:false,t:`বাকি ${left.length}টা আর কমানো গেল না`+(pinSet().size?' (বাঁধা রোলের রুমে একটা স্কুলের ছাত্র বেশি হলে এমন হয়)':'')+'। দরকার হলে Move one student দিয়ে নিজে সরান।'});
+  if(fixed)save();render();}});
 function slipRoll(r,fs){r=String(r);if(r.length<=9)return esc(r);let i=r.lastIndexOf(' ');if(i<1)i=r.length-4;
  return `<span style="display:block;white-space:nowrap;font-size:${Math.round(fs*.68)}px">${esc(r.slice(0,i).trim())}</span><span style="display:block;white-space:nowrap">${esc(r.slice(i).trim())}</span>`;}
 function rr(a){if(!a.length)return '';const o=[];let s=a[0],p=a[0];
@@ -635,6 +675,7 @@ $('out').addEventListener('click',e=>{if(!EDIT)return;const t=e.target.closest('
  const x=R[a1].grid[b1][c1][d1];R[a1].grid[b1][c1][d1]=R[a2].grid[b2][c2][d2];R[a2].grid[b2][c2][d2]=x;
  PICK=null;save();render();});
 function render(){
+ setTimeout(drawPairs,0);
  const m=M(),sc=isSc(),p=m.plan,out=$('out'),L_=k=>(S.lang==='bn'?TBN:TEN)[k]||k;
  if(p)p.rooms.forEach(pr=>{if(!pr.id){const o=m.rooms.find(x=>String(x.no)===String(pr.no));if(o)pr.id=o.id;}const cur=pr.id&&m.rooms.find(x=>x.id===pr.id);if(cur)pr.no=cur.no;});
  if(!p){out.innerHTML='';$('outBar').style.display='none';return;}
@@ -772,7 +813,7 @@ async function hashPw(t){try{const b=await crypto.subtle.digest('SHA-256',new Te
 const isUnlocked=()=>{try{return sessionStorage.getItem('mdUnlock')==='1'}catch(e){return false}};
 const setUnlocked=v=>{try{v?sessionStorage.setItem('mdUnlock','1'):sessionStorage.removeItem('mdUnlock')}catch(e){}};
 function mdLocked(){return S.mode==='md'&&!!S.md.pw&&!isUnlocked();}
-function applyLock(){const lk=mdLocked(),bar=$('lockBar');
+function applyLock(){const lk=mdLocked(),bar=$('lockBar');setTimeout(drawPairs,0);
  document.querySelectorAll('.noprint > .card').forEach(c=>{if(c.id==='dayCard')return;c.inert=lk;c.style.opacity=lk?'.75':'';});
  ['moveBox','edit'].forEach(id=>{const e=$(id);if(e){e.inert=lk;e.style.opacity=lk?'.6':'';}});
  if(S.mode!=='md'){bar.innerHTML='';return;}
