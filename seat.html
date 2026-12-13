@@ -180,6 +180,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 </div>
 <main>
 <div class="noprint">
+<div id="lockBar"></div>
 <div class="card">
 <h2><span class="no">1</span>Exam details</h2>
 <div class="row"><label style="flex:1 1 240px">School name <input id="schoolName"></label><label style="flex:1 1 240px">Exam name <input id="title"></label><label style="flex:0 1 120px">Year <input id="year" type="number" min="2000" max="2100"></label></div>
@@ -666,8 +667,29 @@ function render(){
  out.innerHTML=html;$('outBar').style.display='';
 }
 
-function setMode(x){S.mode=x;save();$('routineCard').style.display=x==='sc'?'':'none';if(x==='sc')drawRoutine();$('mSc').classList.toggle('sel',x==='sc');$('mMd').classList.toggle('sel',x==='md');
+function setMode(x){S.mode=x;save();setTimeout(applyLock,0);$('routineCard').style.display=x==='sc'?'':'none';if(x==='sc')drawRoutine();$('mSc').classList.toggle('sel',x==='sc');$('mMd').classList.toggle('sel',x==='md');
  {const m=M();if(!m.year){const d=new Date();m.year=String(d.getFullYear()+(S.mode==='md'&&d.getMonth()>=5?1:0));save();}$('year').value=m.year;}$('title').value=M().title||'';$('msg').innerHTML='';drawRooms();drawGroups();drawDay();render();}
+async function hashPw(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('seat:'+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){let h=0;for(const c of 'seat:'+t)h=(h*31+c.charCodeAt(0))|0;return 'f'+h;}}
+const isUnlocked=()=>{try{return sessionStorage.getItem('mdUnlock')==='1'}catch(e){return false}};
+const setUnlocked=v=>{try{v?sessionStorage.setItem('mdUnlock','1'):sessionStorage.removeItem('mdUnlock')}catch(e){}};
+function mdLocked(){return S.mode==='md'&&!!S.md.pw&&!isUnlocked();}
+function applyLock(){const lk=mdLocked(),bar=$('lockBar');
+ document.querySelectorAll('.noprint > .card').forEach(c=>{if(c.id==='dayCard')return;c.inert=lk;c.style.opacity=lk?'.75':'';});
+ ['moveBox','edit'].forEach(id=>{const e=$(id);if(e){e.inert=lk;e.style.opacity=lk?'.6':'';}});
+ if(S.mode!=='md'){bar.innerHTML='';return;}
+ const box=(bg,html)=>`<div class="card" style="background:${bg};border-color:#9aa">${html}</div>`;
+ if(!S.md.pw)bar.innerHTML=box('#fff',`<b>Lock:</b> মাধ্যমিক অংশে কোনো পাসওয়ার্ড দেওয়া নেই, যে কেউ বদলাতে পারে। <div class="row"><input id="pw1" type="password" placeholder="New password" style="flex:1 1 160px"><input id="pw2" type="password" placeholder="Type again" style="flex:1 1 160px"><button class="main" id="pwSet">Set password</button></div><div id="pwMsg" style="font-weight:700"></div>`);
+ else if(lk)bar.innerHTML=box('#fff6e0',`<b>🔒 Locked:</b> শুধু দেখা আর প্রিন্ট করা যাবে। বদলাতে পাসওয়ার্ড দিন। <div class="row"><input id="pw1" type="password" placeholder="Password" style="flex:1 1 200px"><button class="main" id="pwOpen">Unlock</button></div><div id="pwMsg" style="font-weight:700"></div>`);
+ else bar.innerHTML=box('#e8f5e9',`<b>🔓 Unlocked:</b> এখন সব বদলানো যাবে। অ্যাপ বা ট্যাব বন্ধ করলে আবার লক হয়ে যাবে। <div class="row"><button id="pwLock">Lock now</button><button id="pwChange">Change password</button><button id="pwDel">Remove password</button></div><div id="pwMsg" style="font-weight:700"></div>`);
+}
+$('lockBar').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('pwOpen')||$('pwSet');if(b)b.click();}});
+$('lockBar').addEventListener('click',async e=>{const id=e.target.id,msg=$('pwMsg'),err=t=>{msg.style.color='#c00';msg.textContent=t;};
+ if(id==='pwSet'){const a=$('pw1').value,b=$('pw2').value;if(a.length<4)return err('পাসওয়ার্ড অন্তত 4 অক্ষরের দিন।');if(a!==b)return err('দুবার একই পাসওয়ার্ড লিখুন।');S.md.pw=await hashPw(a);save();setUnlocked(false);applyLock();$('pwMsg').style.color='#1b5e20';$('pwMsg').textContent='পাসওয়ার্ড সেট হয়েছে, অংশটা লক হয়ে গেছে।';}
+ if(id==='pwOpen'){if(await hashPw($('pw1').value)===S.md.pw){setUnlocked(true);applyLock();}else err('পাসওয়ার্ড ভুল।');}
+ if(id==='pwLock'){setUnlocked(false);applyLock();}
+ if(id==='pwDel'){let ok=true;try{ok=confirm('পাসওয়ার্ড তুলে দেবেন? তাহলে যে কেউ বদলাতে পারবে।')}catch(x){}if(ok){delete S.md.pw;save();applyLock();}}
+ if(id==='pwChange'){delete S.md.pw;save();setUnlocked(true);applyLock();$('pwMsg').style.color='#0b4f8a';$('pwMsg').textContent='নতুন পাসওয়ার্ড দুবার লিখে Set password টিপুন।';}
+});
 $('mSc').onclick=()=>setMode('sc');$('mMd').onclick=()=>setMode('md');
 $('schoolName').value=S.school;
 setMode(S.mode||'sc');applyStyle();
