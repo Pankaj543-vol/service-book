@@ -131,7 +131,11 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 .slip .sn{font-size:14px;font-weight:700;line-height:1.1}
 .slip .sr{font-weight:800;line-height:1.05;margin:1px 0;word-break:break-word}
 .slip .sf{font-size:11px;font-weight:600;border-top:1px solid #000;padding-top:1px;margin-top:1px;line-height:1.1}
-.gate .gt{text-align:center;font-size:26px;font-weight:800;border:3px solid #000;margin:8px auto 10px;padding:4px 16px;width:max-content}
+.fbg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1.5px solid #000;border-left:1.5px solid #000;color:#000}
+.fbh{grid-column:1/-1;background:#e6e6e6;font-weight:800;font-size:15px;padding:3px 6px;border-right:1.5px solid #000;border-bottom:1.5px solid #000}
+.fbi{display:flex;flex-direction:column;padding:2px 6px;border-right:1px solid #000;border-bottom:1px solid #000;line-height:1.15}
+.fbi b{font-size:13px;font-weight:800}.fbi span{font-size:11px;font-weight:600}
+.fbp .gt,.gate .gt{text-align:center;font-size:26px;font-weight:800;border:3px solid #000;margin:8px auto 10px;padding:4px 16px;width:max-content}
 .gtab{width:100%;border-collapse:collapse;color:#000}
 .gtab th{background:#e6e6e6;border:2px solid #000;padding:6px 8px;font-size:17px;text-align:left}
 .gtab td{border:2px solid #000;padding:6px 10px;font-size:19px;font-weight:700}
@@ -212,7 +216,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <p class="hint" id="editHint" style="display:none;margin:6px 0 0;color:#a00;font-weight:700">হাতে বদলানো চালু: প্রথমে একটা সিটে টিপুন (লাল দাগ হবে), তারপর অন্য সিটে টিপুন, দুজনের জায়গা অদলবদল হবে। ফাঁকা সিটে টিপলে ছাত্র সেখানে সরে যাবে। শেষ হলে আবার বোতামটা টিপুন।</p>
 </div>
 </div>
-<div class="outbar noprint" id="outBar" style="display:none"><button id="vPlan">Seat plan and master roll</button><button id="vSlip">Roll slips for benches</button><button id="vGate">Gate notice</button><span style="flex-basis:100%;height:0"></span><span style="align-self:center;font-weight:700">Print language:</span><button id="lEn">English</button><button id="lBn">বাংলা</button><span style="flex-basis:100%;height:0"></span><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
+<div class="outbar noprint" id="outBar" style="display:none"><button id="vPlan">Seat plan and master roll</button><button id="vSlip">Roll slips for benches</button><button id="vGate">Gate notice (find your room)</button><button id="vBench">Find your bench</button><span style="flex-basis:100%;height:0"></span><span style="align-self:center;font-weight:700">Print language:</span><button id="lEn">English</button><button id="lBn">বাংলা</button><span style="flex-basis:100%;height:0"></span><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
 <div id="out"></div>
 </main>
 <script>
@@ -221,7 +225,7 @@ const KEY='seatplan_v2';
 const COL=[['#cfe3f8','#06305a'],['#fddcaa','#4a2a00'],['#cdeec3','#123d08'],['#f6cddd','#55102c'],['#ddd6f6','#251a5e'],['#c9ede8','#073f39'],['#f5d0c4','#521a08'],['#e3e3e3','#1a1a1a'],['#f3efb0','#3d3800'],['#d8e7c4','#2a3f10']];
 const TAGS='ABCDEFGHIJ';
 const TEN={};
-const TBN={'Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'আপনার রুম খুঁজে নিন'};
+const TBN={'Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'আপনার রুম খুঁজে নিন','FIND YOUR BENCH':'আপনার বেঞ্চ খুঁজে নিন'};
 const USES=[['share','Use'],['full','Fill full'],['empty','Keep empty']];
 function benchOrder(L,R,mode){const o=[];
  if(mode==='zz'){for(let i=0;i<Math.max(L,R);i++){const a=i<L?[0,i]:null,b=i<R?[1,i]:null;(i%2?[b,a]:[a,b]).forEach(x=>{if(x)o.push(x)});}}
@@ -486,7 +490,7 @@ async function makePdf(){
  }catch(e){msg.style.color='#c00';msg.textContent='PDF তৈরি হয়নি। Chrome দিয়ে খুলে আবার চেষ্টা করুন।';}
 }
 $('dlPdf').onclick=makePdf;
-$('vGate').onclick=()=>{S.view='gate';save();render();};$('lEn').onclick=()=>{S.lang='en';save();render();};$('lBn').onclick=()=>{S.lang='bn';save();render();};
+$('vBench').onclick=()=>{S.view='bench';save();render();};$('vGate').onclick=()=>{S.view='gate';save();render();};$('lEn').onclick=()=>{S.lang='en';save();render();};$('lBn').onclick=()=>{S.lang='bn';save();render();};
 $('vPlan').onclick=()=>{S.view='plan';save();render();};$('vSlip').onclick=()=>{S.view='slips';save();render();};
 $('pr2').onclick=()=>{try{window.print()}catch(e){}};
 const STYLES=[['wood','1. Wooden'],['line','2. Black line'],['solid','3. Dark seat'],['simple','4. Simple box']];
@@ -520,7 +524,16 @@ function render(){
  const grand=data.reduce((s,d)=>s+d.n,0);
  if(!grand){out.innerHTML='<div class="warn noprint">এই দিনে কোনো ক্লাস বাছা হয়নি।</div>';return;}
  const dayClasses=G.filter(g=>g.on).map(g=>esc(g.label)).join(', ');
- $('vPlan').classList.toggle('sel',S.view!=='slips'&&S.view!=='gate');$('vGate').classList.toggle('sel',S.view==='gate');$('lEn').classList.toggle('sel',S.lang!=='bn');$('lBn').classList.toggle('sel',S.lang==='bn');$('vSlip').classList.toggle('sel',S.view==='slips');
+ $('vPlan').classList.toggle('sel',S.view!=='slips'&&S.view!=='gate'&&S.view!=='bench');$('vGate').classList.toggle('sel',S.view==='gate');$('vBench').classList.toggle('sel',S.view==='bench');$('lEn').classList.toggle('sel',S.lang!=='bn');$('lBn').classList.toggle('sel',S.lang==='bn');$('vSlip').classList.toggle('sel',S.view==='slips');
+ if(S.view==='bench'){
+  const items=[];G.filter(g=>g.on).forEach(g=>{const list=[];
+   data.forEach(d=>{const r=d.r;[0,1].forEach(c=>r.grid[c].forEach((b,row)=>b.forEach((x,k)=>{if(x&&x[0]===g.i){const seat=r.P===2?(k===0?L_('Left'):L_('Right')):L_('Seat')+' '+(k+1);list.push([x[1],`${L_('Room')} ${esc(r.no)} · ${L_('Bench')} ${bno(r,c,row)} · ${seat}`]);}})));});
+   list.sort((a,b)=>cmp(a[0],b[0]));
+   items.push({h:true,html:`<div class="fbh">${esc(sc?g.label:g.full)} (${list.length})</div>`});
+   list.forEach(([rl,w])=>items.push({html:`<div class="fbi"><b>${esc(rl)}</b><span>${w}</span></div>`}));});
+  const PER=84,pages=[];let cur=[],n=0;items.forEach(it=>{const w=it.h?3:1;if(n+w>PER){pages.push(cur);cur=[];n=0;}if(it.h&&n%3)n+=3-n%3;cur.push(it.html);n+=w;});if(cur.length)pages.push(cur);
+  out.innerHTML=pages.map(pg=>`<div class="page fbp"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div><div class="gt" style="font-size:22px">${L_('FIND YOUR BENCH')}</div><div class="fbg">${pg.join('')}</div></div>`).join('');
+  $('outBar').style.display='';applyStyle();return;}
  if(S.view==='gate'){
   const blocks=[];G.filter(g=>g.on).forEach(g=>{const rws=data.filter(d=>d.per[g.i].rolls.length).map(d=>`<tr><td>${rr(d.per[g.i].rolls)}</td><td class="gr">${esc(d.r.no)}</td></tr>`);
    if(rws.length)blocks.push({n:rws.length,h:`<tbody class="gb"><tr><td colspan="2" class="gs">${esc(sc?g.label:g.full)}</td></tr>${rws.join('')}</tbody>`});});
