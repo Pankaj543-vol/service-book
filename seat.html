@@ -215,6 +215,12 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <div class="row"><button id="addRoom">+ Add room</button><b id="roomTotal"></b></div>
 <div class="row"><label style="flex:0 1 260px">Seating order <select id="ordSel" style="font-size:16px;padding:7px;width:100%"><option value="u">U shape (left down, right up)</option><option value="zz">Zigzag (row by row)</option></select></label></div>
 <p class="hint" style="margin:0">Use = ছাত্র ভাগ করে বসবে · Fill full = সব বেঞ্চ ভরবে · Keep empty = এই ঘরে কেউ বসবে না</p>
+<div id="fixBox" style="margin-top:12px;border-top:1px dashed #999;padding-top:10px">
+<h3 style="font-size:16px;margin:0 0 4px">Fixed rolls for a room <span class="hint">(ইচ্ছে হলে)</span></h3>
+<p class="hint" style="margin:0 0 6px">কোনো রুমে নির্দিষ্ট রোল বসাতে চাইলে এখানে লিখুন। লেখা রোলগুলো শুধু সেই রুমেই বসবে, বাকিরা অন্য রুমে নিজে থেকে ভাগ হবে। সব রুমের জন্য লিখলে পুরোটাই আপনার মতো হবে।</p>
+<table class="ed"><thead><tr><th>Room</th><th>School</th><th>Roll from</th><th>Roll to</th><th>Students</th><th></th></tr></thead><tbody id="fixBody"></tbody></table>
+<div class="row"><button id="addFix">+ Add row</button><span id="fixSum" style="font-weight:700"></span></div>
+</div>
 </div>
 <div class="card">
 <h2 id="gTitle"></h2>
@@ -345,10 +351,25 @@ function ranges(nums,pre=''){nums=[...new Set(nums)].sort((a,b)=>a-b);const o=[]
 function fmtDate(v){if(!v)return '';const [y,m,d]=v.split('-');return d+'-'+m+'-'+y;}
 
 /* ---------- forms ---------- */
+function schoolNames(){const n=[];M().groups.forEach(c=>{const k=String(c.name||'').trim();if(k&&!n.some(x=>x.toLowerCase()===k.toLowerCase()))n.push(k);});return n;}
+function fixRolls(f){const k=String(f.school||'').trim().toLowerCase();const all=new Set();M().groups.forEach(c=>{if(String(c.name||'').trim().toLowerCase()===k)rollsOf(c).forEach(r=>all.add(r));});return rollList(f.from,f.to).filter(r=>all.has(r));}
+function drawFix(){const box=$('fixBox');if(isSc()){box.style.display='none';return;}box.style.display='';const m=M();if(!m.fixed)m.fixed=[];
+ const rooms=m.rooms,names=schoolNames();
+ $('fixBody').innerHTML=m.fixed.map((f,i)=>{const n=fixRolls(f).length,typed=rollList(f.from,f.to).length;
+  return `<tr><td><select data-f="${i}" data-k="room" style="font-size:15px;padding:5px;width:100%"><option value="">—</option>${rooms.map(r=>`<option value="${r.id}" ${f.room===r.id?'selected':''}>Room ${esc(r.no)}</option>`).join('')}</select></td>
+  <td><select data-f="${i}" data-k="school" style="font-size:15px;padding:5px;width:100%"><option value="">—</option>${names.map(x=>`<option ${String(f.school||'').toLowerCase()===x.toLowerCase()?'selected':''}>${esc(x)}</option>`).join('')}</select></td>
+  <td><input data-f="${i}" data-k="from" value="${esc(f.from||'')}"></td><td><input data-f="${i}" data-k="to" value="${esc(f.to||'')}"></td>
+  <td style="font-weight:700;${typed&&n<typed?'color:#c00':''}">${typed?(n<typed?n+' (check)':n):''}</td><td><button class="del" data-fd="${i}">✕</button></td></tr>`;}).join('');
+ const per={};let tot=0;m.fixed.forEach(f=>{if(!f.room)return;const n=fixRolls(f).length;per[f.room]=(per[f.room]||0)+n;tot+=n;});
+ const bad=rooms.filter(r=>per[r.id]>cap(r)).map(r=>'Room '+r.no);
+ $('fixSum').innerHTML=m.fixed.length?`বাঁধা রোল: ${tot} জন${bad.length?` · <span style="color:#c00">সিটের চেয়ে বেশি: ${bad.map(esc).join(', ')}</span>`:''}`:'';}
+$('fixBody').addEventListener('change',e=>{const t=e.target;if(t.dataset.f==null)return;M().fixed[t.dataset.f][t.dataset.k]=t.value.trim();save();drawFix();});
+$('fixBody').addEventListener('click',e=>{const d=e.target.dataset.fd;if(d!=null){M().fixed.splice(+d,1);save();drawFix();}});
+$('addFix').onclick=()=>{const m=M();if(!m.fixed)m.fixed=[];const last=m.fixed[m.fixed.length-1]||{};m.fixed.push({room:last.room||'',school:last.school||'',from:'',to:''});save();drawFix();};
 function drawRooms(){
  const R=M().rooms;
  $('roomBody').innerHTML=R.map((r,i)=>`<tr><td><input data-i="${i}" data-k="no" value="${esc(r.no)}"></td><td><input type="number" min="0" data-i="${i}" data-k="left" value="${esc(r.left)}"></td><td><input type="number" min="0" data-i="${i}" data-k="right" value="${esc(r.right)}"></td><td><select data-i="${i}" data-k="use" style="font-size:15px;padding:6px;width:100%">${USES.map(([v,t])=>`<option value="${v}" ${(r.use||'share')===v?'selected':''}>${t}</option>`).join('')}</select></td><td>${doorMap(r,i)}</td><td class="bcnt" style="font-weight:700;font-size:17px">${benches(r)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
- $('roomTotal').textContent='Benches in use: '+R.filter(r=>r.use!=='empty').reduce((s,r)=>s+benches(r),0);$('ordSel').value=M().order||'u';drawPer();
+ $('roomTotal').textContent='Benches in use: '+R.filter(r=>r.use!=='empty').reduce((s,r)=>s+benches(r),0);setTimeout(drawFix,0);$('ordSel').value=M().order||'u';drawPer();
 }
 $('roomBody').addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(k!=='left'&&k!=='right')return;const r=M().rooms[t.dataset.i];if(!r)return;
  r[k]=Math.max(0,parseInt(t.value)||0);save();const c=t.closest('tr').querySelector('.bcnt');if(c)c.textContent=benches(r);
@@ -376,7 +397,7 @@ $('title').oninput=e=>{M().title=e.target.value;save()};
 $('year').oninput=e=>{M().year=e.target.value.trim();save()};$('year').onchange=render;$('title').onchange=render;
 
 /* ---------- seating ---------- */
-function seatAll(G,rooms,relaxed){
+function seatAll(G,rooms,relaxed,few){
  G.forEach(g=>g.p=0);
  let remaining=G.reduce((s,g)=>s+g.rolls.length,0);const T=remaining;
  const tg=rooms.map(()=>0);let left=remaining;
@@ -404,7 +425,7 @@ function seatAll(G,rooms,relaxed){
    const near=[grid[col][row-1],grid[col][row+1]].map(x=>x?gid(x[s]):-1);
    const best=a=>a.sort((x,y)=>q[y.i]-q[x.i]||x.i-y.i)[0];
    let g=best(left.filter(x=>!side.includes(x.i)&&!near.includes(x.i)))||best(left.filter(x=>!side.includes(x.i)));
-   if(!g&&relaxed)g=best(left);
+   if(!g&&relaxed&&!few)g=best(left);
    if(g){b[s]=[g.i,g.rolls[g.p++]];q[g.i]--;placed++;}
   }}
   G.forEach((g,gi)=>carry[gi]=Math.max(0,q[gi]));
@@ -455,6 +476,19 @@ function bestLanes(G,rooms,P,routine){
  });
  return best;
 }
+function seatMd(G,rooms,relaxed){const m=S.md,fx=(m.fixed||[]).filter(f=>f.room&&f.school);
+ if(!fx.length)return seatAll(G,rooms,relaxed);
+ const where=new Map();fx.forEach(f=>fixRolls(f).forEach(r=>{const k=String(f.school).trim().toLowerCase()+'|'+r;if(!where.has(k))where.set(k,f.room);}));
+ const keyOf=g=>String(g.full).trim().toLowerCase();
+ const fixedIds=new Set(fx.map(f=>f.room));let rest=0;const out={};
+ rooms.filter(r=>fixedIds.has(r.id)).forEach(r=>{const Gs=G.map(g=>Object.assign({},g,{rolls:g.rolls.filter(x=>where.get(keyOf(g)+'|'+x)===r.id)}));
+  let res=seatAll(Gs,[Object.assign({},r,{use:'full'})],false);if(res.rest>0&&relaxed)res=seatAll(Gs,[Object.assign({},r,{use:'full'})],true,true);rest+=res.rest;out[r.id]=res.rooms[0];});
+ const others=rooms.filter(r=>!fixedIds.has(r.id));
+ const Gr=G.map(g=>Object.assign({},g,{rolls:g.rolls.filter(x=>!where.has(keyOf(g)+'|'+x))}));
+ const left=Gr.reduce((a,g)=>a+g.rolls.length,0);
+ if(left){if(others.length){const res=seatAll(Gr,others,relaxed);rest+=res.rest;res.rooms.forEach(x=>{out[x.id]=x;});}else rest+=left;}
+ others.forEach(r=>{if(!out[r.id]){const L=+r.left||0,Rr=+r.right||0,P=S.md.per||2;out[r.id]={no:r.no,id:r.id,L,R:Rr,P,grid:[Array.from({length:L},()=>Array(P).fill(0)),Array.from({length:Rr},()=>Array(P).fill(0))]};}});
+ return {rooms:rooms.map(r=>out[r.id]),rest};}
 $('make').onclick=()=>{
  const m=M(),sc=isSc(),msg=$('msg');
  const G=[];m.groups.forEach((c,i)=>{const r=rollsOf(c);if(c.start==='last')r.reverse();if(r.length)G.push({label:sc?c.name:TAGS[i],full:sc?c.name:(c.name||'School '+TAGS[i]),rolls:r});});
@@ -467,16 +501,18 @@ $('make').onclick=()=>{
  const total=G.reduce((s,g)=>s+g.rolls.length,0),seats=rooms.reduce((s,r)=>s+cap(r),0);
  let res,relaxed=false;
  if(sc)res=bestLanes(G,rooms,m.per||2,m.routine||[]);
- else{res=seatAll(G,rooms,false);
+ else{res=seatMd(G,rooms,false);
   if(res.rest>0&&m.pairMode==='never'){const pc=pairCalc();msg.innerHTML=`<div class="warn" style="background:#fde2e2;border-color:#c00"><b>প্ল্যান বানানো হয়নি।</b> "কাউকে পাশাপাশি নয়" নিয়মে ${res.rest} জনের জায়গা হচ্ছে না। এই নিয়মে মোট ${pc.need2}টা বেঞ্চ লাগবে, আছে ${pc.B}টা, অর্থাৎ <b>আরও ${Math.max(1,pc.need2-pc.B)}টা বেঞ্চ</b> দরকার। ঘর যোগ করুন, অথবা ওপরে "সবাইকে বসাও" পথটা বাছুন।</div>`;return;}
-  if(res.rest>0){res=seatAll(G,rooms,true);relaxed=true;}}
+  if(res.rest>0){res=seatMd(G,rooms,true);relaxed=true;}}
  m.plan={made:new Date().toLocaleString('en-GB'),groups:G.map(g=>({label:g.label,full:g.full})),rooms:res.rooms};
  m.sel=-1;save();
  let t=`Students: ${total} · Seats: ${seats} · Empty seats: ${Math.max(0,seats-total)}.`;
  if(res.rest>0)msg.innerHTML=`<div class="warn">${t} আরও ${res.rest} জনের জায়গা নেই — ঘর বা বেঞ্চ বাড়ান।</div>`;
  else if(relaxed){const P=m.per||2,half=Math.ceil(P/2),big=G.slice().sort((a,b)=>b.rolls.length-a.rolls.length)[0],nb=rooms.reduce((x,r)=>x+benches(r),0),need=Math.ceil(big.rolls.length/half);
   let pairs=0;res.rooms.forEach(r=>r.grid.forEach(col=>col.forEach(b=>{for(let k=0;k+1<b.length;k++)if(b[k]&&b[k+1]&&b[k][0]===b[k+1][0])pairs++;})));
-  msg.innerHTML=`<div class="warn">${t}<br><b>${pairs}টা বেঞ্চে একই ${sc?'ক্লাসের':'স্কুলের'} দুজন পাশাপাশি বসেছে।</b> এর চেয়ে কম করা সম্ভব নয়, কারণ <b>${esc(big.full)}</b> এর ${big.rolls.length} জন ছাত্র, কিন্তু বেঞ্চ আছে মোট ${nb}টা। প্রতি বেঞ্চে এই ${sc?'ক্লাসের':'স্কুলের'} ${half} জনের বেশি আলাদা করে বসানো যায় না।${need>nb?`<br>কাউকে পাশাপাশি না বসাতে হলে অন্তত <b>${need-nb}টা বেঞ্চ বেশি</b> লাগবে (মোট ${need}টা)। Rooms এ আরেকটা ঘর যোগ করুন বা "Keep empty" ঘর "Use" করুন।`:''}</div>`;}
+  const pr=res.rooms.map(r=>{let c=0;r.grid.forEach(col=>col.forEach(b=>{for(let k=0;k+1<b.length;k++)if(b[k]&&b[k+1]&&b[k][0]===b[k+1][0])c++;}));return c?`Room ${esc(r.no)}: ${c}`:'';}).filter(Boolean).join(', ');
+  if((m.fixed||[]).some(f=>f.room&&f.school)){msg.innerHTML=`<div class="warn">${t}<br><b>${pairs}টা বেঞ্চে একই স্কুলের দুজন পাশাপাশি বসেছে</b> (${pr})। বাঁধা রোলের রুমে একটা স্কুলের ছাত্র বেঞ্চের চেয়ে বেশি হলে এমন হয়। এড়াতে সেই রুমে অন্য স্কুলের কিছু রোলও দিন, বা রোল কমান।</div>`;}
+  else msg.innerHTML=`<div class="warn">${t}<br><b>${pairs}টা বেঞ্চে একই ${sc?'ক্লাসের':'স্কুলের'} দুজন পাশাপাশি বসেছে।</b> এর চেয়ে কম করা সম্ভব নয়, কারণ <b>${esc(big.full)}</b> এর ${big.rolls.length} জন ছাত্র, কিন্তু বেঞ্চ আছে মোট ${nb}টা। প্রতি বেঞ্চে এই ${sc?'ক্লাসের':'স্কুলের'} ${half} জনের বেশি আলাদা করে বসানো যায় না।${need>nb?`<br>কাউকে পাশাপাশি না বসাতে হলে অন্তত <b>${need-nb}টা বেঞ্চ বেশি</b> লাগবে (মোট ${need}টা)। Rooms এ আরেকটা ঘর যোগ করুন বা "Keep empty" ঘর "Use" করুন।`:''}</div>`;}
  else msg.innerHTML=`<div class="ok">${t} প্ল্যান সেভ হয়েছে।</div>`;
  drawDay();render();
 };
