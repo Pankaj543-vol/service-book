@@ -416,7 +416,9 @@ $('make').onclick=()=>{
  m.sel=-1;save();
  let t=`Students: ${total} · Seats: ${seats} · Empty seats: ${Math.max(0,seats-total)}.`;
  if(res.rest>0)msg.innerHTML=`<div class="warn">${t} আরও ${res.rest} জনের জায়গা নেই — ঘর বা বেঞ্চ বাড়ান।</div>`;
- else if(relaxed)msg.innerHTML=`<div class="warn">${t} জায়গা কম, তাই কিছু ক্ষেত্রে একই ${sc?'ক্লাসের':'স্কুলের'} দুজন পাশাপাশি বসেছে।</div>`;
+ else if(relaxed){const P=m.per||2,half=Math.ceil(P/2),big=G.slice().sort((a,b)=>b.rolls.length-a.rolls.length)[0],nb=rooms.reduce((x,r)=>x+benches(r),0),need=Math.ceil(big.rolls.length/half);
+  let pairs=0;res.rooms.forEach(r=>r.grid.forEach(col=>col.forEach(b=>{for(let k=0;k+1<b.length;k++)if(b[k]&&b[k+1]&&b[k][0]===b[k+1][0])pairs++;})));
+  msg.innerHTML=`<div class="warn">${t}<br><b>${pairs}টা বেঞ্চে একই ${sc?'ক্লাসের':'স্কুলের'} দুজন পাশাপাশি বসেছে।</b> এর চেয়ে কম করা সম্ভব নয়, কারণ <b>${esc(big.full)}</b> এর ${big.rolls.length} জন ছাত্র, কিন্তু বেঞ্চ আছে মোট ${nb}টা। প্রতি বেঞ্চে এই ${sc?'ক্লাসের':'স্কুলের'} ${half} জনের বেশি আলাদা করে বসানো যায় না।${need>nb?`<br>কাউকে পাশাপাশি না বসাতে হলে অন্তত <b>${need-nb}টা বেঞ্চ বেশি</b> লাগবে (মোট ${need}টা)। Rooms এ আরেকটা ঘর যোগ করুন বা "Keep empty" ঘর "Use" করুন।`:''}</div>`;}
  else msg.innerHTML=`<div class="ok">${t} প্ল্যান সেভ হয়েছে।</div>`;
  drawDay();render();
 };
