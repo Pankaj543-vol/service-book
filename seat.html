@@ -240,14 +240,15 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 </div>
 <div class="card" id="dutyCard">
 <h2><span class="no">D</span>Invigilation duty (teachers)</h2>
-<p class="hint">একবার শিক্ষকদের নাম আর পরীক্ষার দিন লিখুন, তারপর Make duty list টিপুন। প্রতিটা রুমে একজন আমাদের স্কুলের আর বাকি বাইরের স্কুলের শিক্ষক, প্রতিদিন ঘুরিয়ে দেওয়া হবে।</p>
+<p class="hint">শিক্ষকদের নাম একবার লিখুন। তারপর প্রতিটা পরীক্ষার দিন যোগ করে প্রতিটা রুমে নিজে শিক্ষক বাছুন। অ্যাপ নিজে থেকে কাউকে বসায় না।</p>
 <div class="dgrid">
 <label>Our school teachers <small>(one name per line)</small><textarea id="dOwn" rows="8"></textarea></label>
 <label>Outside teachers <small>(one per line: Name, School)</small><textarea id="dOut" rows="8" placeholder="R. Das, Haripal Gurudayal Institute"></textarea></label>
-<label>Exam days <small>(one per line: Date, Subject)</small><textarea id="dDays" rows="8" placeholder="02/03/2027, Bengali"></textarea></label>
 </div>
 <div class="row"><label style="flex:0 1 200px">Teachers per room <select id="dPer" style="font-size:16px;padding:6px;width:100%"><option value="2">2</option><option value="3">3</option></select></label>
-<button class="main" id="dMake">Make duty list</button><span id="dMsg" style="font-weight:700"></span></div>
+</div>
+<div class="row" id="dDayBar"></div>
+<div class="row"><label style="flex:0 1 180px">Date <input id="dNewDate" placeholder="02/03/2027"></label><label style="flex:1 1 160px">Subject <input id="dNewSub" placeholder="Bengali"></label><button class="main" id="dAdd">+ Add exam day</button></div><div id="dMsg" style="font-weight:700"></div>
 <div id="dEdit"></div>
 </div>
 <div class="card" id="dayCard">
@@ -616,19 +617,19 @@ function render(){
  const dayClasses=G.filter(g=>g.on).map(g=>esc(g.label)).join(', ');
  $('vPlan').classList.toggle('sel',S.view!=='slips'&&S.view!=='gate'&&S.view!=='bench'&&S.view!=='door'&&S.view!=='sticker'&&S.view!=='desk'&&S.view!=='duty');$('vGate').classList.toggle('sel',S.view==='gate');$('vBench').classList.toggle('sel',S.view==='bench');$('vDoor').classList.toggle('sel',S.view==='door');$('vStk').classList.toggle('sel',S.view==='sticker');$('vDesk').classList.toggle('sel',S.view==='desk');$('vDuty').classList.toggle('sel',S.view==='duty');$('vDuty').style.display=isSc()?'none':'';$('lEn').classList.toggle('sel',S.lang!=='bn');$('lBn').classList.toggle('sel',S.lang==='bn');$('vSlip').classList.toggle('sel',S.view==='slips');
  if(S.view==='duty'){
-  const du=m.duty;if(!du||!du.days||!du.days.length){out.innerHTML='<div class="warn noprint">আগে ওপরের "Invigilation duty" অংশে শিক্ষকদের নাম আর দিন লিখে Make duty list টিপুন।</div>';$('outBar').style.display='';return;}
-  const N=du.per||2;let h='';const rH=n=>Math.min(24,Math.floor(210/Math.max(n,1)));
-  du.days.forEach((dy,di)=>{let rows='';dy.rooms.forEach(rm=>{const room=p.rooms.find(x=>x.id===rm.id)||{no:rm.no};const dd=data.find(x=>x.r.id===rm.id);
-    rows+=`<tr style="height:${rH(dy.rooms.length)}mm"><td class="rm">${esc(room.no)}</td><td style="text-align:center">${dd?dd.n:''}</td>${Array.from({length:N},(_,k)=>{const t=rm.t[k]||{};return `<td class="nm">${esc(t.name||'')}</td><td class="sc">${esc(t.school||'')}</td><td></td>`;}).join('')}</tr>`;});
+  const du=m.duty;if(!du||!du.days||!du.days.length){out.innerHTML='<div class="warn noprint">ওপরের "Invigilation duty" অংশে পরীক্ষার দিন যোগ করে প্রতিটা রুমে শিক্ষক বাছুন।</div>';$('outBar').style.display='';return;}
+  const N=m.dPer||2,rms=dutyRooms();let h='';const rH=n=>Math.min(24,Math.floor(210/Math.max(n,1)));
+  du.days.forEach((dy,di)=>{let rows='';rms.forEach(room=>{const dd=data.find(x=>x.r.id===room.id);const ts=(dy.t||{})[room.id]||[];
+    rows+=`<tr style="height:${rH(rms.length)}mm"><td class="rm">${esc(room.no)}</td><td style="text-align:center">${dd?dd.n:''}</td>${Array.from({length:N},(_,k)=>{const t=ts[k]||{};return `<td class="nm">${esc(t.name||'')}</td><td class="sc">${esc(t.school||'')}</td><td></td>`;}).join('')}</tr>`;});
    h+=`<div class="page dutyp"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}</div><div class="gt">${L_('INVIGILATION DUTY LIST')}</div>
    <div class="dmeta"><span>${L_('Date')}: ${esc(dy.date)}</span><span>${L_('Subject')}: ${esc(dy.subject||'')}</span><span>${L_('Day')} ${di+1}</span></div>
    <table class="dtab"><thead><tr><th rowspan="2" style="width:8%">${L_('Room')}</th><th rowspan="2" style="width:8%">${L_('Students')}</th>${Array.from({length:N},(_,k)=>`<th colspan="3">${L_('Teacher')} ${k+1}</th>`).join('')}</tr>
    <tr>${Array.from({length:N},()=>`<th>${L_('Name')}</th><th>${L_('School')}</th><th>${L_('Signature')}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
    <div class="sign" style="margin-top:28px"><span>${L_('Centre Secretary')}: ____________</span><span>${L_('Head of Institution')}: ____________</span></div></div>`;});
-  const who={};du.days.forEach((dy,di)=>dy.rooms.forEach(rm=>{const room=p.rooms.find(x=>x.id===rm.id)||{no:rm.no};rm.t.forEach(t=>{if(!t||!t.name)return;const k=t.name+'|'+t.school;(who[k]=who[k]||{t,d:{}}).d[di]=room.no;});}));
+  const who={};du.days.forEach((dy,di)=>rms.forEach(room=>((dy.t||{})[room.id]||[]).forEach(t=>{if(!t||!t.name)return;const k=t.name+'|'+t.school;(who[k]=who[k]||{t,d:{}}).d[di]=room.no;})));
   const list=Object.values(who).sort((a,b)=>(a.t.school===S.school?0:1)-(b.t.school===S.school?0:1)||a.t.school.localeCompare(b.t.school)||a.t.name.localeCompare(b.t.name));
-  h+=`<div class="page dutyp"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}</div><div class="gt">${L_('Duty summary')}</div>
-   <table class="dtab"><thead><tr><th style="width:24%">${L_('Name')}</th><th style="width:22%">${L_('School')}</th>${du.days.map((dy,di)=>`<th>${esc(dy.date.slice(0,5))}</th>`).join('')}</tr></thead><tbody>${list.map(x=>`<tr><td class="nm" style="height:8mm">${esc(x.t.name)}</td><td class="sc">${esc(x.t.school)}</td>${du.days.map((dy,di)=>`<td style="text-align:center;font-weight:900;font-size:15px">${x.d[di]!=null?esc(x.d[di]):''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  if(list.length)h+=`<div class="page dutyp"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}</div><div class="gt">${L_('Duty summary')}</div>
+   <table class="dtab"><thead><tr><th style="width:24%">${L_('Name')}</th><th style="width:22%">${L_('School')}</th>${du.days.map(dy=>`<th>${esc(String(dy.date).slice(0,5))}</th>`).join('')}</tr></thead><tbody>${list.map(x=>`<tr><td class="nm" style="height:8mm">${esc(x.t.name)}</td><td class="sc">${esc(x.t.school)}</td>${du.days.map((dy,di)=>`<td style="text-align:center;font-weight:900;font-size:15px">${x.d[di]!=null?esc(x.d[di]):''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   out.innerHTML=h;$('outBar').style.display='';applyStyle();return;}
  if(S.view==='desk'){
   let h='';data.forEach(d=>{if(!d.n)return;const r=d.r,P=r.P,used=G.filter(g=>d.per[g.i].rolls.length);
@@ -752,28 +753,31 @@ $('lockBar').addEventListener('click',async e=>{const id=e.target.id,msg=$('pwMs
  if(id==='pwDel'){let ok=true;try{ok=confirm('পাসওয়ার্ড তুলে দেবেন? তাহলে যে কেউ বদলাতে পারবে।')}catch(x){}if(ok){delete S.md.pw;save();applyLock();}}
  if(id==='pwChange'){delete S.md.pw;save();setUnlocked(true);applyLock();$('pwMsg').style.color='#0b4f8a';$('pwMsg').textContent='নতুন পাসওয়ার্ড দুবার লিখে Set password টিপুন।';}
 });
-/* invigilation duty */
+/* invigilation duty (chosen by hand every day) */
 function dutyParse(){const m=S.md;const own=String(m.dOwn||'').split('\n').map(x=>x.trim()).filter(Boolean).map(n=>({name:n,school:S.school}));
  const outT=String(m.dOut||'').split('\n').map(x=>x.trim()).filter(Boolean).map(l=>{const i=l.lastIndexOf(',');return i>0?{name:l.slice(0,i).trim(),school:l.slice(i+1).trim()}:{name:l,school:''};});
- const days=String(m.dDays||'').split('\n').map(x=>x.trim()).filter(Boolean).map(l=>{const i=l.indexOf(',');return i>0?{date:l.slice(0,i).trim(),subject:l.slice(i+1).trim()}:{date:l,subject:''};});
- return {own,outT,days};}
+ return {own,outT,all:own.concat(outT)};}
+const dutyRooms=()=>{const p=S.md.plan;return p?p.rooms.filter(r=>[0,1].some(c=>r.grid[c].some(b=>b.some(Boolean)))):[];};
 function drawDuty(){const card=$('dutyCard');card.style.display=isSc()?'none':'';if(isSc())return;const m=S.md;
- $('dOwn').value=m.dOwn||'';$('dOut').value=m.dOut||'';$('dDays').value=m.dDays||'';$('dPer').value=String((m.duty&&m.duty.per)||m.dPer||2);
- const du=m.duty,p=m.plan;if(!du||!p){$('dEdit').innerHTML='';return;}
- const {own,outT}=dutyParse(),all=own.concat(outT),opt=(t)=>`<option value="">—</option>`+all.map((x,j)=>`<option value="${j}" ${t&&x.name===t.name&&x.school===t.school?'selected':''}>${esc(x.name)}${x.school?' ('+esc(x.school)+')':''}</option>`).join('');
- $('dEdit').innerHTML=`<p class="hint" style="margin:8px 0 0">দরকারে নিচে যেকোনো দিনের যেকোনো শিক্ষক বদলে দিন:</p>`+du.days.map((dy,di)=>`<table><tr><th colspan="${1+du.per}">${esc(dy.date)} · ${esc(dy.subject||'')}</th></tr>${dy.rooms.map((rm,ri)=>{const room=p.rooms.find(x=>x.id===rm.id)||{no:rm.no};return `<tr><td style="width:70px;font-weight:700">Room ${esc(room.no)}</td>${Array.from({length:du.per},(_,k)=>`<td><select data-d="${di}" data-r="${ri}" data-k="${k}">${opt(rm.t[k])}</select></td>`).join('')}</tr>`;}).join('')}</table>`).join('');}
-['dOwn','dOut','dDays'].forEach(id=>$(id).addEventListener('input',e=>{S.md[id]=e.target.value;save();}));
-$('dPer').onchange=e=>{S.md.dPer=+e.target.value;save();};
-$('dEdit').addEventListener('change',e=>{const t=e.target;if(t.dataset.d==null)return;const {own,outT}=dutyParse(),all=own.concat(outT);S.md.duty.days[t.dataset.d].rooms[t.dataset.r].t[t.dataset.k]=t.value===''?null:all[+t.value];save();render();});
-$('dMake').onclick=()=>{const m=S.md,p=m.plan,msg=$('dMsg');msg.style.color='#c00';
- if(!p){msg.textContent='আগে Make seat plan টিপুন।';return;}
- const {own,outT,days}=dutyParse(),per=+$('dPer').value||2,nOut=per-1;
- const rooms=p.rooms.filter(r=>[0,1].some(c=>r.grid[c].some(b=>b.some(Boolean))));
- if(!days.length){msg.textContent='পরীক্ষার দিন লিখুন।';return;}
- if(own.length<rooms.length){msg.textContent=`আমাদের স্কুলের শিক্ষক লাগবে ${rooms.length} জন, আছে ${own.length} জন।`;return;}
- if(outT.length<rooms.length*nOut){msg.textContent=`বাইরের শিক্ষক লাগবে ${rooms.length*nOut} জন, আছে ${outT.length} জন।`;return;}
- const D=days.map((dy,di)=>({date:dy.date,subject:dy.subject,rooms:rooms.map((r,ri)=>({id:r.id,no:r.no,t:[own[(ri+di)%own.length]].concat(Array.from({length:nOut},(_,k)=>outT[(ri*nOut+k+di*(nOut===1?2:1))%outT.length]))}))}));
- m.duty={per,days:D};save();msg.style.color='#1b5e20';msg.textContent=`ডিউটি তালিকা তৈরি: ${days.length} দিন, ${rooms.length}টা রুম।`;drawDuty();S.view='duty';save();render();};
+ $('dOwn').value=m.dOwn||'';$('dOut').value=m.dOut||'';$('dPer').value=String(m.dPer||2);
+ if(!m.duty||!Array.isArray(m.duty.days))m.duty={days:[]};const du=m.duty;du.days.forEach(d=>{if(Array.isArray(d.rooms)){d.t=d.t||{};d.rooms.forEach(rm=>{if(rm.id)d.t[rm.id]=rm.t;});delete d.rooms;}});if(du.per){m.dPer=m.dPer||du.per;delete du.per;}if(du.sel==null)du.sel=du.days.length-1;
+ $('dDayBar').innerHTML=du.days.map((d,i)=>`<button data-day="${i}" class="${du.sel===i?'sel':''}">${esc(d.date)}${d.subject?' · '+esc(d.subject):''}</button>`).join('')+(du.days.length?`<button class="del" id="dDel">Delete this day</button>`:'');
+ const dy=du.days[du.sel],box=$('dEdit');if(!dy){box.innerHTML=du.days.length?'':'<p class="hint">এখনো কোনো দিন যোগ করা হয়নি।</p>';return;}
+ if(!m.plan){box.innerHTML='<p class="hint">আগে Make seat plan টিপুন, তাহলে রুমগুলো আসবে।</p>';return;}
+ const {all}=dutyParse(),per=m.dPer||2,rooms=dutyRooms();if(!dy.t)dy.t={};
+ const used={};rooms.forEach(r=>(dy.t[r.id]||[]).slice(0,per).forEach(t=>{if(t&&t.name){const k=t.name+'|'+t.school;used[k]=(used[k]||0)+1;}}));
+ const opt=t=>`<option value="">— choose —</option>`+all.map((x,j)=>`<option value="${j}" ${t&&x.name===t.name&&x.school===t.school?'selected':''}>${esc(x.name)}${x.school?' ('+esc(x.school)+')':''}</option>`).join('');
+ const dup=Object.entries(used).filter(([,n])=>n>1).map(([k])=>k.split('|')[0]);
+ box.innerHTML=`<table><tr><th style="width:80px">Room</th>${Array.from({length:per},(_,k)=>`<th>Teacher ${k+1}</th>`).join('')}</tr>${rooms.map(r=>`<tr><td style="font-weight:800;font-size:16px">Room ${esc(r.no)}</td>${Array.from({length:per},(_,k)=>{const t=(dy.t[r.id]||[])[k];const bad=t&&used[t.name+'|'+t.school]>1;return `<td><select data-rid="${r.id}" data-k="${k}" style="${bad?'border:2px solid #c00':''}">${opt(t)}</select></td>`;}).join('')}</tr>`).join('')}</table>`+(dup.length?`<div style="color:#c00;font-weight:700;margin-top:6px">একই দিনে একজনকে দুটো রুমে দেওয়া হয়েছে: ${dup.map(esc).join(', ')}</div>`:'')+(all.length?'':'<div class="hint">ওপরে শিক্ষকদের নাম লিখলে এখানে বাছা যাবে।</div>');}
+['dOwn','dOut'].forEach(id=>$(id).addEventListener('input',e=>{S.md[id]=e.target.value;save();}));
+['dOwn','dOut'].forEach(id=>$(id).addEventListener('change',()=>{drawDuty();render();}));
+$('dPer').onchange=e=>{S.md.dPer=+e.target.value;save();drawDuty();render();};
+$('dAdd').onclick=()=>{const m=S.md,d=$('dNewDate').value.trim(),sub=$('dNewSub').value.trim();if(!d){$('dMsg').style.color='#c00';$('dMsg').textContent='তারিখ লিখুন।';return;}
+ if(!m.duty||!Array.isArray(m.duty.days))m.duty={days:[]};m.duty.days.push({date:d,subject:sub,t:{}});m.duty.sel=m.duty.days.length-1;$('dNewDate').value='';$('dNewSub').value='';$('dMsg').textContent='';save();drawDuty();S.view='duty';save();render();};
+$('dDayBar').addEventListener('click',e=>{const m=S.md,b=e.target;if(b.dataset.day!=null){m.duty.sel=+b.dataset.day;save();drawDuty();}
+ if(b.id==='dDel'){let ok=true;try{ok=confirm('এই দিনের ডিউটি মুছে দেবেন?')}catch(x){}if(ok){m.duty.days.splice(m.duty.sel,1);m.duty.sel=m.duty.days.length-1;save();drawDuty();render();}}});
+$('dEdit').addEventListener('change',e=>{const t=e.target;if(!t.dataset.rid)return;const m=S.md,dy=m.duty.days[m.duty.sel],{all}=dutyParse();
+ const a=dy.t[t.dataset.rid]||(dy.t[t.dataset.rid]=[]);a[+t.dataset.k]=t.value===''?null:all[+t.value];save();drawDuty();render();});
 $('mSc').onclick=()=>setMode('sc');$('mMd').onclick=()=>setMode('md');
 $('schoolName').value=S.school;
 setMode(S.mode||'sc');applyStyle();
