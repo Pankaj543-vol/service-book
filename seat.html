@@ -163,6 +163,9 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 .gtab td.gs{font-size:21px;font-weight:800;background:#f2f2f2}
 .gtab td.gr{font-size:32px;font-weight:900;text-align:center}
 .gate.big .gtab td{font-size:26px;padding:14px 12px}.gate.big .gtab td.gs{font-size:28px}.gate.big .gtab td.gr{font-size:54px}.gate.big .gt{font-size:34px;margin:16px auto 18px}
+.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}
+.pair{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:block;cursor:pointer;font-size:15px}
+.pair.on{border:2px solid var(--acc);background:#eef5fc}
 .outbar{background:#fff;border:1px solid #d6dde6;border-radius:12px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
 .outbar button{font-size:17px;padding:12px 18px}
 @font-face{font-family:'NotoBn';src:url(fonts/noto-sans-bengali-bengali-400-normal.woff2) format('woff2');font-weight:400}
@@ -205,6 +208,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <h2><span class="no">4</span>Students per bench</h2>
 <p class="hint">মোট ছাত্র আর মোট বেঞ্চ দেখে হিসেব। সবুজ = সবাই ধরে যাবে। অ্যাপ নিজে সবচেয়ে কম জনেরটা বেছে নেয়, চাইলে অন্যটায় টিপুন।</p>
 <div id="perBox"></div>
+<div id="pairBox"></div>
 <h2 style="margin-top:14px"><span class="no">5</span>Make seat plan</h2>
 <p class="hint">একবার বানালে প্ল্যান সেভ থাকবে। ঘর বা রোল বদলালে আবার বানাবেন।</p>
 <div class="row"><button class="main" id="make">Make seat plan</button><span id="planInfo" class="hint" style="margin:0"></span></div>
@@ -411,7 +415,9 @@ $('make').onclick=()=>{
  const total=G.reduce((s,g)=>s+g.rolls.length,0),seats=rooms.reduce((s,r)=>s+cap(r),0);
  let res,relaxed=false;
  if(sc)res=bestLanes(G,rooms,m.per||2,m.routine||[]);
- else{res=seatAll(G,rooms,false);if(res.rest>0){res=seatAll(G,rooms,true);relaxed=true;}}
+ else{res=seatAll(G,rooms,false);
+  if(res.rest>0&&m.pairMode==='never'){const pc=pairCalc();msg.innerHTML=`<div class="warn" style="background:#fde2e2;border-color:#c00"><b>প্ল্যান বানানো হয়নি।</b> "কাউকে পাশাপাশি নয়" নিয়মে ${res.rest} জনের জায়গা হচ্ছে না। এই নিয়মে মোট ${pc.need2}টা বেঞ্চ লাগবে, আছে ${pc.B}টা, অর্থাৎ <b>আরও ${Math.max(1,pc.need2-pc.B)}টা বেঞ্চ</b> দরকার। ঘর যোগ করুন, অথবা ওপরে "সবাইকে বসাও" পথটা বাছুন।</div>`;return;}
+  if(res.rest>0){res=seatAll(G,rooms,true);relaxed=true;}}
  m.plan={made:new Date().toLocaleString('en-GB'),groups:G.map(g=>({label:g.label,full:g.full})),rooms:res.rooms};
  m.sel=-1;save();
  let t=`Students: ${total} · Seats: ${seats} · Empty seats: ${Math.max(0,seats-total)}.`;
@@ -424,12 +430,22 @@ $('make').onclick=()=>{
 };
 
 /* ---------- per bench chooser ---------- */
+function pairCalc(){const m=M(),P=m.per||2,half=Math.ceil(P/2),by={};
+ m.groups.forEach(c=>{const k=String(c.name||'').trim().toLowerCase();if(!k)return;by[k]=(by[k]||{n:0,name:c.name});by[k].n+=cnt(c.from,c.to,c.skip);});
+ const arr=Object.values(by).sort((a,b)=>b.n-a.n),T=arr.reduce((x,a)=>x+a.n,0),B=m.rooms.filter(r=>r.use!=='empty').reduce((x,r)=>x+benches(r),0),big=arr[0]||{n:0,name:''};
+ return {P,half,T,B,big,fit1:T<=P*B,pairs1:Math.max(0,big.n-half*B),need2:Math.max(Math.ceil(T/P),Math.ceil(big.n/half))};}
+function drawPair(){const box=$('pairBox');if(isSc()){box.innerHTML='';return;}const m=M(),c=pairCalc();if(!c.T){box.innerHTML='';return;}const mode=m.pairMode||'allow';
+ const card=(v,title,body,ok)=>`<label class="pair${mode===v?' on':''}"><input type="radio" name="pmode" value="${v}" ${mode===v?'checked':''} style="width:auto"> <b>${title}</b><div style="margin-top:4px;color:${ok?'#1b5e20':'#c00'};font-weight:700">${body}</div></label>`;
+ box.innerHTML=`<h3 style="font-size:16px;margin:14px 0 4px">একই স্কুলের ছাত্র পাশাপাশি</h3><p class="hint" style="margin:0 0 6px">সবচেয়ে বড় স্কুল: <b>${esc(c.big.name)}</b> — ${c.big.n} জন · মোট ছাত্র ${c.T} · বেঞ্চ ${c.B}টা · প্রতি বেঞ্চে ${c.P} জন</p><div class="pairs">`+
+ card('allow','পথ ১: সবাইকে বসাও, দরকারে কম সংখ্যক পাশাপাশি',!c.fit1?`সিট কম: আরও ${Math.ceil((c.T-c.P*c.B)/c.P)}টা বেঞ্চ লাগবে`:c.pairs1?`${c.pairs1}টা বেঞ্চে একই স্কুলের দুজন পাশাপাশি বসবে (এর কম সম্ভব নয়)`:'কেউ পাশাপাশি বসবে না',c.fit1&&!c.pairs1)+
+ card('never','পথ ২: কাউকে পাশাপাশি নয়, দরকারে বেঞ্চে একজন',c.need2<=c.B?`${c.need2}টা বেঞ্চ লাগবে, আছে ${c.B}টা — হয়ে যাবে`:`${c.need2}টা বেঞ্চ লাগবে, আছে ${c.B}টা — আরও ${c.need2-c.B}টা বেঞ্চ দরকার`,c.need2<=c.B)+`</div>`;}
+$('pairBox').addEventListener('change',e=>{if(e.target.name==='pmode'){M().pairMode=e.target.value;save();drawPair();}});
 function drawPer(){
  const m=M(),tot=m.groups.reduce((s,c)=>s+cnt(c.from,c.to,c.skip),0),have=m.rooms.filter(r=>r.use!=='empty').reduce((s,r)=>s+benches(r),0);
  const opts=[2,3,4].map(k=>({k,need:Math.ceil(tot/k),fit:have*k>=tot}));
  const auto=(opts.find(o=>o.fit)||opts[2]).k;
  if(!m.perManual||!opts.find(o=>o.k===m.per))m.per=auto;
- save();
+ save();drawPair();
  $('perBox').innerHTML=`<p style="margin:0 0 6px"><b>Students: ${tot}</b> · <b>Benches you have: ${have}</b></p>`+opts.map(o=>{
   const pct=have?Math.min(100,Math.round(o.need/have*100)):100;
   const col=o.fit?'#2e7d32':'#c62828';
