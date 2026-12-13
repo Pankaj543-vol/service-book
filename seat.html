@@ -131,10 +131,12 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 .slip .sn{font-size:14px;font-weight:700;line-height:1.1}
 .slip .sr{font-weight:800;line-height:1.05;margin:1px 0;word-break:break-word}
 .slip .sf{font-size:11px;font-weight:600;border-top:1px solid #000;padding-top:1px;margin-top:1px;line-height:1.1}
-.fbg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1.5px solid #000;border-left:1.5px solid #000;color:#000}
-.fbh{grid-column:1/-1;background:#e6e6e6;font-weight:800;font-size:15px;padding:3px 6px;border-right:1.5px solid #000;border-bottom:1.5px solid #000}
-.fbi{display:flex;flex-direction:column;padding:2px 6px;border-right:1px solid #000;border-bottom:1px solid #000;line-height:1.15}
-.fbi b{font-size:13px;font-weight:800}.fbi span{font-size:11px;font-weight:600}
+.fbcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.fbt{width:100%;border-collapse:collapse;color:#000}
+.fbt th{background:#e6e6e6;border:1.5px solid #000;padding:3px 6px;font-size:13px;text-align:left}
+.fbt td{border:1px solid #000;padding:2px 6px;font-size:15px;font-weight:700;line-height:1.25}
+.fbt .fn{text-align:center;width:17%;font-size:17px}
+.fbt tr.fbh td{background:#f0f0f0;font-size:13px;font-weight:800;border:1.5px solid #000}
 .fbp .gt,.gate .gt{text-align:center;font-size:26px;font-weight:800;border:3px solid #000;margin:8px auto 10px;padding:4px 16px;width:max-content}
 .gtab{width:100%;border-collapse:collapse;color:#000}
 .gtab th{background:#e6e6e6;border:2px solid #000;padding:6px 8px;font-size:17px;text-align:left}
@@ -527,13 +529,17 @@ function render(){
  $('vPlan').classList.toggle('sel',S.view!=='slips'&&S.view!=='gate'&&S.view!=='bench');$('vGate').classList.toggle('sel',S.view==='gate');$('vBench').classList.toggle('sel',S.view==='bench');$('lEn').classList.toggle('sel',S.lang!=='bn');$('lBn').classList.toggle('sel',S.lang==='bn');$('vSlip').classList.toggle('sel',S.view==='slips');
  if(S.view==='bench'){
   const items=[];G.filter(g=>g.on).forEach(g=>{const list=[];
-   data.forEach(d=>{const r=d.r;[0,1].forEach(c=>r.grid[c].forEach((b,row)=>b.forEach((x,k)=>{if(x&&x[0]===g.i){const seat=r.P===2?(k===0?L_('Left'):L_('Right')):L_('Seat')+' '+(k+1);list.push([x[1],`${L_('Room')} ${esc(r.no)} · ${L_('Bench')} ${bno(r,c,row)} · ${seat}`]);}})));});
+   data.forEach(d=>{const r=d.r;[0,1].forEach(c=>r.grid[c].forEach((b,row)=>b.forEach(x=>{if(x&&x[0]===g.i)list.push([x[1],esc(r.no),bno(r,c,row)]);})));});
    list.sort((a,b)=>cmp(a[0],b[0]));
-   items.push({h:true,html:`<div class="fbh">${esc(sc?g.label:g.full)} (${list.length})</div>`});
-   list.forEach(([rl,w])=>items.push({html:`<div class="fbi"><b>${esc(rl)}</b><span>${w}</span></div>`}));});
-  const PER=84,pages=[];let cur=[],n=0;items.forEach(it=>{const w=it.h?3:1;if(n+w>PER){pages.push(cur);cur=[];n=0;}if(it.h&&n%3)n+=3-n%3;cur.push(it.html);n+=w;});if(cur.length)pages.push(cur);
-  out.innerHTML=pages.map(pg=>`<div class="page fbp"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div><div class="gt" style="font-size:22px">${L_('FIND YOUR BENCH')}</div><div class="fbg">${pg.join('')}</div></div>`).join('');
-  $('outBar').style.display='';applyStyle();return;}
+   items.push({h:`<tr class="fbh"><td colspan="3">${esc(sc?g.label:g.full)} (${list.length})</td></tr>`});
+   list.forEach(([rl,rm,bn])=>items.push({r:`<tr><td class="fr">${esc(rl)}</td><td class="fn">${rm}</td><td class="fn">${bn}</td></tr>`}));});
+  const ROWS=34,cols=[];let cur=[],n=0;
+  items.forEach((it,ix)=>{const last=it.h&&items[ix+1]&&!items[ix+1].h;if(n>=ROWS||(it.h&&n>=ROWS-2)){cols.push(cur);cur=[];n=0;}
+   if(!it.h&&n===0&&cols.length){const prevH=[...items.slice(0,ix)].reverse().find(x=>x.h);if(prevH){cur.push(prevH.h.replace('</td></tr>',' '+L_('(continued)')+'</td></tr>'));n++;}}
+   cur.push(it.h||it.r);n++;});if(cur.length)cols.push(cur);
+  const th=`<tr><th>${L_('Roll no.')}</th><th class="fn">${L_('Room')}</th><th class="fn">${L_('Bench')}</th></tr>`;
+  let h='';for(let i=0;i<cols.length;i+=2){h+=`<div class="page fbp"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div><div class="gt" style="font-size:22px;margin:4px auto 8px">${L_('FIND YOUR BENCH')}</div><div class="fbcols">${[cols[i],cols[i+1]].filter(Boolean).map(c=>`<table class="fbt"><thead>${th}</thead><tbody>${c.join('')}</tbody></table>`).join('')}</div></div>`;}
+  out.innerHTML=h;$('outBar').style.display='';applyStyle();return;}
  if(S.view==='gate'){
   const blocks=[];G.filter(g=>g.on).forEach(g=>{const rws=data.filter(d=>d.per[g.i].rolls.length).map(d=>`<tr><td>${rr(d.per[g.i].rolls)}</td><td class="gr">${esc(d.r.no)}</td></tr>`);
    if(rws.length)blocks.push({n:rws.length,h:`<tbody class="gb"><tr><td colspan="2" class="gs">${esc(sc?g.label:g.full)}</td></tr>${rws.join('')}</tbody>`});});
