@@ -131,6 +131,16 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 .slip .sn{font-size:14px;font-weight:700;line-height:1.1}
 .slip .sr{font-weight:800;line-height:1.05;margin:1px 0;word-break:break-word}
 .slip .sf{font-size:11px;font-weight:600;border-top:1px solid #000;padding-top:1px;margin-top:1px;line-height:1.1}
+.pgno{text-align:right;font-size:13px;font-weight:800;color:#000;margin-top:4px}.pgno.top{margin:0 0 -14px}
+.stkp{padding:3mm 2mm!important}
+.stkg{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:88mm;border-top:1.5px dashed #000;border-left:1.5px dashed #000}
+.stk{border-right:1.5px dashed #000;border-bottom:1.5px dashed #000;padding:4mm;display:flex;flex-direction:column;color:#000}
+.stkr{font-size:18px;font-weight:800}
+.stkm{flex:1;display:flex;align-items:center;gap:6px}
+.stkb{flex:none;width:44%;text-align:center;font-family:"Arial Black","Segoe UI Black",system-ui,sans-serif;font-weight:900;font-size:120px;line-height:.9;-webkit-text-stroke:3px #000}
+.stkb small{display:block;font-family:system-ui,sans-serif;font-size:20px;-webkit-text-stroke:0;letter-spacing:1px;margin-bottom:4px}
+.stkw{flex:1;display:flex;flex-direction:column;gap:10mm;font-size:13px;font-weight:700;text-align:center}
+.stkw i{display:block;border-bottom:1.5px solid #000;height:1px}
 .dpost{text-align:center;color:#000}
 .dps{font-size:15px;font-weight:700}
 .dpr{font-size:56px;font-weight:900;letter-spacing:2px;margin-top:6px;line-height:1.1}
@@ -227,7 +237,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <p class="hint" id="editHint" style="display:none;margin:6px 0 0;color:#a00;font-weight:700">হাতে বদলানো চালু: প্রথমে একটা সিটে টিপুন (লাল দাগ হবে), তারপর অন্য সিটে টিপুন, দুজনের জায়গা অদলবদল হবে। ফাঁকা সিটে টিপলে ছাত্র সেখানে সরে যাবে। শেষ হলে আবার বোতামটা টিপুন।</p>
 </div>
 </div>
-<div class="outbar noprint" id="outBar" style="display:none"><button id="vPlan">Seat plan and master roll</button><button id="vSlip">Roll slips for benches</button><button id="vGate">Gate notice (find your room)</button><button id="vBench">Find your bench</button><button id="vDoor">Door poster</button><span style="flex-basis:100%;height:0"></span><span style="align-self:center;font-weight:700">Print language:</span><button id="lEn">English</button><button id="lBn">বাংলা</button><span style="flex-basis:100%;height:0"></span><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
+<div class="outbar noprint" id="outBar" style="display:none"><button id="vPlan">Seat plan and master roll</button><button id="vSlip">Roll slips for benches</button><button id="vGate">Gate notice (find your room)</button><button id="vBench">Find your bench</button><button id="vDoor">Door poster</button><button id="vStk">Bench stickers</button><span style="flex-basis:100%;height:0"></span><span style="align-self:center;font-weight:700">Print language:</span><button id="lEn">English</button><button id="lBn">বাংলা</button><span style="flex-basis:100%;height:0"></span><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
 <div id="out"></div>
 </main>
 <script>
@@ -236,7 +246,7 @@ const KEY='seatplan_v2';
 const COL=[['#cfe3f8','#06305a'],['#fddcaa','#4a2a00'],['#cdeec3','#123d08'],['#f6cddd','#55102c'],['#ddd6f6','#251a5e'],['#c9ede8','#073f39'],['#f5d0c4','#521a08'],['#e3e3e3','#1a1a1a'],['#f3efb0','#3d3800'],['#d8e7c4','#2a3f10']];
 const TAGS='ABCDEFGHIJ';
 const TEN={};
-const TBN={'Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'আপনার রুম খুঁজে নিন','FIND YOUR BENCH':'আপনার বেঞ্চ খুঁজে নিন','ROOM':'রুম','Total in this room':'এই রুমে মোট'};
+const TBN={'Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'আপনার রুম খুঁজে নিন','FIND YOUR BENCH':'আপনার বেঞ্চ খুঁজে নিন','ROOM':'রুম','Page':'পাতা','Total in this room':'এই রুমে মোট'};
 const USES=[['share','Use'],['full','Fill full'],['empty','Keep empty']];
 function benchOrder(L,R,mode){const o=[];
  if(mode==='zz'){for(let i=0;i<Math.max(L,R);i++){const a=i<L?[0,i]:null,b=i<R?[1,i]:null;(i%2?[b,a]:[a,b]).forEach(x=>{if(x)o.push(x)});}}
@@ -501,7 +511,7 @@ async function makePdf(){
  }catch(e){msg.style.color='#c00';msg.textContent='PDF তৈরি হয়নি। Chrome দিয়ে খুলে আবার চেষ্টা করুন।';}
 }
 $('dlPdf').onclick=makePdf;
-$('vDoor').onclick=()=>{S.view='door';save();render();};$('vBench').onclick=()=>{S.view='bench';save();render();};$('vGate').onclick=()=>{S.view='gate';save();render();};$('lEn').onclick=()=>{S.lang='en';save();render();};$('lBn').onclick=()=>{S.lang='bn';save();render();};
+$('vStk').onclick=()=>{S.view='sticker';save();render();};$('vDoor').onclick=()=>{S.view='door';save();render();};$('vBench').onclick=()=>{S.view='bench';save();render();};$('vGate').onclick=()=>{S.view='gate';save();render();};$('lEn').onclick=()=>{S.lang='en';save();render();};$('lBn').onclick=()=>{S.lang='bn';save();render();};
 $('vPlan').onclick=()=>{S.view='plan';save();render();};$('vSlip').onclick=()=>{S.view='slips';save();render();};
 $('pr2').onclick=()=>{try{window.print()}catch(e){}};
 const STYLES=[['wood','1. Wooden'],['line','2. Black line'],['solid','3. Dark seat'],['simple','4. Simple box']];
@@ -535,7 +545,12 @@ function render(){
  const grand=data.reduce((s,d)=>s+d.n,0);
  if(!grand){out.innerHTML='<div class="warn noprint">এই দিনে কোনো ক্লাস বাছা হয়নি।</div>';return;}
  const dayClasses=G.filter(g=>g.on).map(g=>esc(g.label)).join(', ');
- $('vPlan').classList.toggle('sel',S.view!=='slips'&&S.view!=='gate'&&S.view!=='bench'&&S.view!=='door');$('vGate').classList.toggle('sel',S.view==='gate');$('vBench').classList.toggle('sel',S.view==='bench');$('vDoor').classList.toggle('sel',S.view==='door');$('lEn').classList.toggle('sel',S.lang!=='bn');$('lBn').classList.toggle('sel',S.lang==='bn');$('vSlip').classList.toggle('sel',S.view==='slips');
+ $('vPlan').classList.toggle('sel',S.view!=='slips'&&S.view!=='gate'&&S.view!=='bench'&&S.view!=='door'&&S.view!=='sticker');$('vGate').classList.toggle('sel',S.view==='gate');$('vBench').classList.toggle('sel',S.view==='bench');$('vDoor').classList.toggle('sel',S.view==='door');$('vStk').classList.toggle('sel',S.view==='sticker');$('lEn').classList.toggle('sel',S.lang!=='bn');$('lBn').classList.toggle('sel',S.lang==='bn');$('vSlip').classList.toggle('sel',S.view==='slips');
+ if(S.view==='sticker'){
+  const st=[];p.rooms.forEach(r=>{for(let i=0;i<r.L;i++)st.push([r,0,i]);for(let i=0;i<r.R;i++)st.push([r,1,i]);});
+  const one=([r,c,row])=>`<div class="stk"><div class="stkr">${L_('Room')} ${esc(r.no)}</div><div class="stkm"><div class="stkw"><span>${L_('Left')}</span><i></i><i></i></div><div class="stkb"><small>${L_('Bench')}</small>${bno(r,c,row)}</div><div class="stkw"><span>${L_('Right')}</span><i></i><i></i></div></div></div>`;
+  let h='';for(let i=0;i<st.length;i+=6){const pg=Math.floor(i/6)+1,tot=Math.ceil(st.length/6);h+=`<div class="page stkp"><div class="stkg">${st.slice(i,i+6).map(one).join('')}</div><div class="pgno">${L_('Page')} ${pg} / ${tot}</div></div>`;}
+  out.innerHTML=h;$('outBar').style.display='';applyStyle();return;}
  if(S.view==='door'){
   let h='';data.forEach(d=>{if(!d.n)return;const r=d.r,used=G.filter(g=>d.per[g.i].rolls.length);
    const big=String(r.no).length<=2?570:String(r.no).length===3?360:270;
@@ -555,13 +570,13 @@ function render(){
    if(!it.h&&n===0&&cols.length){const prevH=[...items.slice(0,ix)].reverse().find(x=>x.h);if(prevH){cur.push(prevH.h.replace('</td></tr>',' '+L_('(continued)')+'</td></tr>'));n++;}}
    cur.push(it.h||it.r);n++;});if(cur.length)cols.push(cur);
   const th=`<tr><th>${L_('Roll no.')}</th><th class="fn">${L_('Room')}</th><th class="fn">${L_('Bench')}</th></tr>`;
-  let h='';for(let i=0;i<cols.length;i+=2){h+=`<div class="page fbp"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div><div class="gt" style="font-size:22px;margin:4px auto 8px">${L_('FIND YOUR BENCH')}</div><div class="fbcols">${[cols[i],cols[i+1]].filter(Boolean).map(c=>`<table class="fbt"><thead>${th}</thead><tbody>${c.join('')}</tbody></table>`).join('')}</div></div>`;}
+  let h='';const tp=Math.ceil(cols.length/2);for(let i=0;i<cols.length;i+=2){h+=`<div class="page fbp"><div class="pgno top">${L_('Page')} ${i/2+1} / ${tp}</div><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div><div class="gt" style="font-size:22px;margin:4px auto 8px">${L_('FIND YOUR BENCH')}</div><div class="fbcols">${[cols[i],cols[i+1]].filter(Boolean).map(c=>`<table class="fbt"><thead>${th}</thead><tbody>${c.join('')}</tbody></table>`).join('')}</div></div>`;}
   out.innerHTML=h;$('outBar').style.display='';applyStyle();return;}
  if(S.view==='gate'){
   const blocks=[];G.filter(g=>g.on).forEach(g=>{const rws=data.filter(d=>d.per[g.i].rolls.length).map(d=>`<tr><td>${rr(d.per[g.i].rolls)}</td><td class="gr">${esc(d.r.no)}</td></tr>`);
    if(rws.length)blocks.push({n:rws.length,h:`<tbody class="gb"><tr><td colspan="2" class="gs">${esc(sc?g.label:g.full)}</td></tr>${rws.join('')}</tbody>`});});
   const pages=[];let cur=[],cnt=0;blocks.forEach(b=>{if(cnt&&cnt+b.n+1>15){pages.push(cur);cur=[];cnt=0;}cur.push(b.h);cnt+=b.n+1;});if(cur.length)pages.push(cur);
-  const tot=blocks.reduce((x,b)=>x+b.n+1,0);out.innerHTML=pages.map((pg,i)=>`<div class="page gate${tot<=8?' big':''}"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div><div class="gt">${L_('FIND YOUR ROOM')}</div>
+  const tot=blocks.reduce((x,b)=>x+b.n+1,0);out.innerHTML=pages.map((pg,i)=>`<div class="page gate${tot<=8?' big':''}">${pages.length>1?`<div class="pgno top">${L_('Page')} ${i+1} / ${pages.length}</div>`:''}<div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div><div class="gt">${L_('FIND YOUR ROOM')}</div>
    <table class="gtab"><thead><tr><th>${L_('Roll no.')}</th><th style="width:28%;text-align:center">${L_('Room')}</th></tr></thead>${pg.join('')}</table></div>`).join('');
   $('outBar').style.display='';applyStyle();return;}
  if(S.view==='slips'){
