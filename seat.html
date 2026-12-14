@@ -222,6 +222,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <div class="card">
 <h2><span class="no">1</span>Exam details</h2>
 <div class="row"><label style="flex:1 1 240px">School name <input id="schoolName"></label><label style="flex:1 1 240px">Exam name <input id="title"></label><label style="flex:0 1 120px">Year <input id="year" type="number" min="2000" max="2100"></label></div>
+<div class="row"><label style="flex:2 1 300px">Address <input id="schAddr" placeholder="Bandipur, Haripal, Hooghly"></label><label style="flex:1 1 160px">Centre / school code <input id="schCode"></label></div>
 <div class="row" style="margin-top:10px;align-items:center"><button id="clearAll" style="background:#fff;color:#b00000;border:2px solid #b00000;font-weight:700">Clear all data</button><span class="hint" id="clearHint" style="flex:1 1 260px;margin:0"></span></div>
 </div>
 <div class="card">
@@ -273,6 +274,13 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <div class="row"><label style="flex:0 1 180px">Date <input id="dNewDate" placeholder="02/03/2027"></label><label style="flex:1 1 160px">Subject <input id="dNewSub" placeholder="Bengali"></label><button class="main" id="dAdd">+ Add exam day</button></div><div id="dMsg" style="font-weight:700"></div>
 <div id="dEdit"></div>
 </div>
+<div class="card" id="absCard">
+<h2><span class="no">A</span>Absent students (every exam day)</h2>
+<p class="hint">দিন বেছে প্রতিটা স্কুলের পাশে অনুপস্থিত ছাত্রদের রোল লিখুন, কমা দিয়ে। শেষের সংখ্যা লিখলেই হবে, যেমন 0012, 0031 বা 20-22। পরীক্ষার দিন আর বিষয় Invigilation duty অংশের দিনগুলোই, এখান থেকেও দিন যোগ করা যায়।</p>
+<div class="row" id="aDayBar"></div>
+<div class="row"><label style="flex:0 1 180px">Date <input id="aNewDate" placeholder="02/03/2027"></label><label style="flex:1 1 160px">Subject <input id="aNewSub" placeholder="Bengali"></label><button id="aAdd">+ Add exam day</button></div><div id="aMsg" style="font-weight:700"></div>
+<div id="aEdit"></div>
+</div>
 <div class="card" id="dayCard">
 <h2 id="dTitle"></h2>
 <div id="dayBox">
@@ -301,7 +309,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <p class="hint" id="editHint" style="display:none;margin:6px 0 0;color:#a00;font-weight:700">হাতে বদলানো চালু: প্রথমে একটা সিটে টিপুন (লাল দাগ হবে), তারপর অন্য সিটে টিপুন, দুজনের জায়গা অদলবদল হবে। ফাঁকা সিটে টিপলে ছাত্র সেখানে সরে যাবে। শেষ হলে আবার বোতামটা টিপুন।</p>
 </div>
 </div>
-<div class="outbar noprint" id="outBar" style="display:none"><button id="vPlan">Seat plan and master roll</button><button id="vSlip">Roll slips for benches</button><button id="vGate">Gate notice (find your room)</button><button id="vBench">Find your bench</button><button id="vSch">School-wise list</button><button id="vDoor">Door poster</button><button id="vStk">Bench stickers</button><button id="vDuty">Invigilation duty list</button><button id="vDesk">Room seating list (teacher's desk)</button><span style="flex-basis:100%;height:0"></span><span style="align-self:center;font-weight:700">Print language:</span><button id="lEn">English</button><button id="lBn">বাংলা</button><span style="flex-basis:100%;height:0"></span><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
+<div class="outbar noprint" id="outBar" style="display:none"><button id="vPlan">Seat plan and master roll</button><button id="vSlip">Roll slips for benches</button><button id="vGate">Gate notice (find your room)</button><button id="vBench">Find your bench</button><button id="vSch">School-wise list</button><button id="vDoor">Door poster</button><button id="vStk">Bench stickers</button><button id="vDuty">Invigilation duty list</button><button id="vAbs">Absent report</button><button id="vDesk">Room seating list (teacher's desk)</button><span style="flex-basis:100%;height:0"></span><span style="align-self:center;font-weight:700">Print language:</span><button id="lEn">English</button><button id="lBn">বাংলা</button><span style="flex-basis:100%;height:0"></span><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
 <div id="out"></div>
 </main>
 <script>
@@ -310,7 +318,7 @@ const KEY='seatplan_v2';
 const COL=[['#cfe3f8','#06305a'],['#fddcaa','#4a2a00'],['#cdeec3','#123d08'],['#f6cddd','#55102c'],['#ddd6f6','#251a5e'],['#c9ede8','#073f39'],['#f5d0c4','#521a08'],['#e3e3e3','#1a1a1a'],['#f3efb0','#3d3800'],['#d8e7c4','#2a3f10']];
 const TAGS='ABCDEFGHIJKLMNOPQRST';
 const TEN={};
-const TBN={'School-wise list':'স্কুল অনুযায়ী তালিকা','Class-wise list':'ক্লাস অনুযায়ী তালিকা','Students':'ছাত্র সংখ্যা','Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'তোমাদের রুম খুঁজে নাও','FIND YOUR BENCH':'তোমাদের বেঞ্চ খুঁজে নাও','ROOM':'রুম','INVIGILATION DUTY LIST':'পরিদর্শক ডিউটি তালিকা','Subject':'বিষয়','Day':'দিন','Teacher':'শিক্ষক','Name':'নাম','Signature':'সই','Centre Secretary':'কেন্দ্র সচিব','Duty summary':'ডিউটির সারাংশ','Room seating list':'রুমের আসন তালিকা','Remarks':'মন্তব্য','Benches used':'ব্যবহৃত বেঞ্চ','Per bench':'প্রতি বেঞ্চে','Page':'পাতা','Total in this room':'এই রুমে মোট'};
+const TBN={'ABSENT MASTER':'অনুপস্থিতির মাস্টার','ATTENDANCE REPORT':'উপস্থিতির হিসেব','Present':'উপস্থিত','Absent':'অনুপস্থিত','Absent roll no.':'অনুপস্থিত রোল','Days absent':'কতদিন অনুপস্থিত','School-wise list':'স্কুল অনুযায়ী তালিকা','Class-wise list':'ক্লাস অনুযায়ী তালিকা','Students':'ছাত্র সংখ্যা','Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'তোমাদের রুম খুঁজে নাও','FIND YOUR BENCH':'তোমাদের বেঞ্চ খুঁজে নাও','ROOM':'রুম','INVIGILATION DUTY LIST':'পরিদর্শক ডিউটি তালিকা','Subject':'বিষয়','Day':'দিন','Teacher':'শিক্ষক','Name':'নাম','Signature':'সই','Centre Secretary':'কেন্দ্র সচিব','Duty summary':'ডিউটির সারাংশ','Room seating list':'রুমের আসন তালিকা','Remarks':'মন্তব্য','Benches used':'ব্যবহৃত বেঞ্চ','Per bench':'প্রতি বেঞ্চে','Page':'পাতা','Total in this room':'এই রুমে মোট'};
 const USES=[['share','Use'],['full','Fill full'],['empty','Keep empty']];
 /* empty benches go to the back of the room: filled benches keep their U / zigzag order but move to the front rows */
 function compactRoom(r,mode){if(!r||!r.grid)return;const L=r.L,R=r.R,ord=benchOrder(L,R,mode);
@@ -355,6 +363,7 @@ function rollList(from,to){
  for(let x=a;x<=b;x++){let s=x.toString();if(pad)s=s.padStart(w,'0');out.push(A[0]+s);}
  return out;
 }
+function schHead(){const a=String(S.addr||'').trim(),c=String(S.code||'').trim();return `<b>${esc(S.school)}</b>`+(a||c?`<br><span style="font-size:12.5px">${esc(a)}${a&&c?' · ':''}${c?'Code: '+esc(c):''}</span>`:'');}
 function skipTest(skip){
  const ex=[],nums=[];String(skip||'').split(/[,;\n]+/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean).forEach(e=>{
   const m=e.match(/^(\d+)\s*-\s*(\d+)$/);
@@ -416,7 +425,7 @@ $('gBody').addEventListener('change',e=>{const t=e.target;if(t.dataset.k){M().gr
 $('gBody').addEventListener('click',e=>{const d=e.target.dataset.d;if(d!=null){M().groups.splice(+d,1);save();drawGroups();}});
 $('addG').onclick=()=>{if(!isSc()&&M().groups.length>=20)return;M().groups.push({name:'',from:isSc()?'1':'',to:''});save();drawGroups();};
 
-$('schoolName').oninput=e=>{S.school=e.target.value;save()};
+$('schoolName').oninput=e=>{S.school=e.target.value;save()};$('schAddr').oninput=e=>{S.addr=e.target.value;save()};$('schCode').oninput=e=>{S.code=e.target.value;save()};
 $('title').oninput=e=>{M().title=e.target.value;save()};
 $('year').oninput=e=>{M().year=e.target.value.trim();save()};$('year').onchange=render;$('title').onchange=render;
 
@@ -608,6 +617,7 @@ $('perBox').addEventListener('click',e=>{const k=+e.target.dataset.per;if(k){con
 
 /* ---------- output ---------- */
 function drawDay(){
+ setTimeout(drawAbs,0);
  const m=M(),sc=isSc();drawMove();
  $('planInfo').textContent=m.plan?'Saved plan: '+m.plan.made:'No plan yet';
  $('dTitle').innerHTML='<span class="no">6</span>'+(sc?'Choose exam day, then view and print':'View and print');
@@ -722,7 +732,7 @@ async function makePdf(){
  }catch(e){msg.style.color='#c00';msg.textContent='PDF তৈরি হয়নি। Chrome দিয়ে খুলে আবার চেষ্টা করুন।';}
 }
 $('dlPdf').onclick=makePdf;
-$('vDuty').onclick=()=>{S.view='duty';save();render();};$('vDesk').onclick=()=>{S.view='desk';save();render();};$('vStk').onclick=()=>{S.view='sticker';save();render();};$('vDoor').onclick=()=>{S.view='door';save();render();};$('vBench').onclick=()=>{S.view='bench';save();render();};$('vSch').onclick=()=>{S.view='school';save();render();};$('vGate').onclick=()=>{S.view='gate';save();render();};$('lEn').onclick=()=>{S.lang='en';save();render();};$('lBn').onclick=()=>{S.lang='bn';save();render();};
+$('vDuty').onclick=()=>{S.view='duty';save();render();};$('vAbs').onclick=()=>{S.view='absent';save();render();};$('vDesk').onclick=()=>{S.view='desk';save();render();};$('vStk').onclick=()=>{S.view='sticker';save();render();};$('vDoor').onclick=()=>{S.view='door';save();render();};$('vBench').onclick=()=>{S.view='bench';save();render();};$('vSch').onclick=()=>{S.view='school';save();render();};$('vGate').onclick=()=>{S.view='gate';save();render();};$('lEn').onclick=()=>{S.lang='en';save();render();};$('lBn').onclick=()=>{S.lang='bn';save();render();};
 $('vPlan').onclick=()=>{S.view='plan';save();render();};$('vSlip').onclick=()=>{S.view='slips';save();render();};
 $('pr2').onclick=()=>{try{window.print()}catch(e){}};
 const STYLES=[['wood','1. Wooden'],['line','2. Black line'],['solid','3. Dark seat'],['simple','4. Simple box'],['3d','5. 3D bench']];
@@ -747,7 +757,7 @@ function render(){
  const G=p.groups.map((g,i)=>Object.assign({},g,{i,col:COL[i%COL.length],on:sc&&!EDIT&&m.sel>=0&&(m.routine||[])[m.sel]?(m.routine[m.sel].cls||[]).includes(base(g.label)):true}));
  applyStyle();
  const date=sc&&m.sel>=0&&(m.routine||[])[m.sel]?fmtDate(m.routine[m.sel].date):'';
- const head=(sub,extra)=>`<div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))} — ${sub}</div><div class="pmeta">${extra}</div>`;
+ const head=(sub,extra)=>`<div class="ph">${schHead()}<br>${esc(fullTitle(m))} — ${sub}</div><div class="pmeta">${extra}</div>`;
  const bno=(r,col,row)=>col===0?row+1:r.L+row+1;
  const lr=b=>ranges(b);
  // collect
@@ -757,20 +767,42 @@ function render(){
  const grand=data.reduce((s,d)=>s+d.n,0);
  if(!grand){out.innerHTML='<div class="warn noprint">এই দিনে কোনো ক্লাস বাছা হয়নি।</div>';return;}
  const dayClasses=G.filter(g=>g.on).map(g=>esc(g.label)).join(', ');
- $('vSch').classList.toggle('sel',S.view==='school');$('vSch').textContent=sc?'Class-wise list':'School-wise list';$('vPlan').classList.toggle('sel',S.view!=='school'&&S.view!=='slips'&&S.view!=='gate'&&S.view!=='bench'&&S.view!=='door'&&S.view!=='sticker'&&S.view!=='desk'&&S.view!=='duty');$('vGate').classList.toggle('sel',S.view==='gate');$('vBench').classList.toggle('sel',S.view==='bench');$('vDoor').classList.toggle('sel',S.view==='door');$('vStk').classList.toggle('sel',S.view==='sticker');$('vDesk').classList.toggle('sel',S.view==='desk');$('vDuty').classList.toggle('sel',S.view==='duty');$('vDuty').style.display=isSc()?'none':'';$('lEn').classList.toggle('sel',S.lang!=='bn');$('lBn').classList.toggle('sel',S.lang==='bn');$('vSlip').classList.toggle('sel',S.view==='slips');
+ $('vSch').classList.toggle('sel',S.view==='school');$('vSch').textContent=sc?'Class-wise list':'School-wise list';$('vPlan').classList.toggle('sel',S.view!=='absent'&&S.view!=='school'&&S.view!=='slips'&&S.view!=='gate'&&S.view!=='bench'&&S.view!=='door'&&S.view!=='sticker'&&S.view!=='desk'&&S.view!=='duty');$('vGate').classList.toggle('sel',S.view==='gate');$('vBench').classList.toggle('sel',S.view==='bench');$('vDoor').classList.toggle('sel',S.view==='door');$('vStk').classList.toggle('sel',S.view==='sticker');$('vDesk').classList.toggle('sel',S.view==='desk');$('vDuty').classList.toggle('sel',S.view==='duty');$('vDuty').style.display=isSc()?'none':'';$('vAbs').style.display=isSc()?'none':'';$('vAbs').classList.toggle('sel',S.view==='absent');$('lEn').classList.toggle('sel',S.lang!=='bn');$('lBn').classList.toggle('sel',S.lang==='bn');$('vSlip').classList.toggle('sel',S.view==='slips');
+ if(S.view==='absent'){
+  const days=(m.duty&&m.duty.days)||[],by=absStudents(),keys=Object.keys(by),T=keys.reduce((a,k)=>a+by[k].list.length,0);
+  if(!days.length){out.innerHTML='<div class="warn noprint">ওপরের "Absent students" অংশে পরীক্ষার দিন যোগ করে অনুপস্থিত রোল লিখুন।</div>';$('outBar').style.display='';return;}
+  const ph=`<div class="ph">${schHead()}<br>${esc(fullTitle(m))}</div>`,res=days.map(dy=>{const o={};keys.forEach(k=>o[k]=absOf(dy,k,by[k]).abs);return o;});
+  const sign=`<div class="sign" style="margin-top:26px"><span>${L_('Centre Secretary')}: ____________</span><span>${L_('Head of Institution')}: ____________</span></div>`;
+  let h='';
+  /* master */
+  const dayRows=days.map((dy,di)=>{const ab=keys.reduce((a,k)=>a+res[di][k].length,0);const lst=keys.filter(k=>res[di][k].length).map(k=>`<b>${esc(by[k].name)}</b>: ${res[di][k].map(x=>esc(x.roll)).join(', ')}`).join('<br>');
+   return `<tr><td class="n">${di+1}</td><td>${esc(dy.date)}</td><td>${esc(dy.subject||'')}</td><td class="n">${T}</td><td class="n">${T-ab}</td><td class="n"><b>${ab}</b></td><td style="font-size:12px">${lst||'—'}</td></tr>`;}).join('');
+  const schRows=keys.map(k=>{const per=days.map((_,di)=>res[di][k].length),sum=per.reduce((a,b)=>a+b,0);return `<tr><td>${esc(by[k].name)}</td><td class="n">${by[k].list.length}</td>${per.map(n=>`<td class="n">${n||'—'}</td>`).join('')}<td class="n"><b>${sum}</b></td></tr>`;}).join('');
+  const who={};days.forEach((dy,di)=>keys.forEach(k=>res[di][k].forEach(x=>{const id=k+'|'+x.roll;(who[id]=who[id]||{x,name:by[k].name,d:[]}).d.push(dy.date);})));
+  const wl=Object.values(who).sort((a,b)=>b.d.length-a.d.length||a.name.localeCompare(b.name)||cmp(a.x.roll,b.x.roll));
+  h+=`<div class="page fill">${ph}<div class="gt" style="font-size:22px;margin:4px auto 8px;text-align:center;font-weight:900">${L_('ABSENT MASTER')}</div>
+   <table class="mr"><thead><tr><th>${L_('Day')}</th><th>${L_('Date')}</th><th>${L_('Subject')}</th><th class="n">${L_('Total')}</th><th class="n">${L_('Present')}</th><th class="n">${L_('Absent')}</th><th>${L_('Absent roll no.')}</th></tr></thead><tbody>${dayRows}</tbody></table>
+   <table class="mr"><thead><tr><th>${L_('School')}</th><th class="n">${L_('Total')}</th>${days.map((dy,di)=>`<th class="n">${L_('Day')} ${di+1}</th>`).join('')}<th class="n">${L_('Absent')}</th></tr></thead><tbody>${schRows}</tbody></table>
+   ${wl.length?`<table class="mr"><thead><tr><th>${L_('Roll no.')}</th><th>${L_('School')}</th><th class="n">${L_('Room')}</th><th class="n">${L_('Bench')}</th><th class="n">${L_('Days absent')}</th><th>${L_('Date')}</th></tr></thead><tbody>${wl.map(w=>`<tr><td><b>${esc(w.x.roll)}</b></td><td>${esc(w.name)}</td><td class="n">${esc(w.x.room)}</td><td class="n">${w.x.bench}</td><td class="n"><b>${w.d.length}</b></td><td style="font-size:12px">${w.d.map(esc).join(', ')}</td></tr>`).join('')}</tbody></table>`:''}${sign}</div>`;
+  /* one page per day, room-wise */
+  days.forEach((dy,di)=>{const rows=[];let tt=0,ta=0;(m.plan?m.plan.rooms:[]).forEach(r=>{keys.forEach(k=>{const inR=by[k].list.filter(x=>String(x.room)===String(r.no));if(!inR.length)return;const ab=res[di][k].filter(x=>String(x.room)===String(r.no));tt+=inR.length;ta+=ab.length;
+    rows.push(`<tr><td class="n"><b>${esc(r.no)}</b></td><td>${esc(by[k].name)}</td><td class="n">${inR.length}</td><td class="n">${inR.length-ab.length}</td><td class="n"><b>${ab.length||'—'}</b></td><td>${ab.map(x=>esc(x.roll)+' (B'+x.bench+')').join(', ')}</td></tr>`);});});
+   h+=`<div class="page">${ph}<div class="gt" style="font-size:20px;margin:4px auto 6px;text-align:center;font-weight:900">${L_('ATTENDANCE REPORT')}</div><div class="dmeta"><span>${L_('Date')}: ${esc(dy.date)}</span><span>${L_('Subject')}: ${esc(dy.subject||'')}</span><span>${L_('Day')} ${di+1}</span></div>
+    <table class="mr"><thead><tr><th class="n">${L_('Room')}</th><th>${L_('School')}</th><th class="n">${L_('Total')}</th><th class="n">${L_('Present')}</th><th class="n">${L_('Absent')}</th><th>${L_('Absent roll no.')}</th></tr></thead><tbody>${rows.join('')}<tr><td colspan="2" style="text-align:right"><b>${L_('Total')}</b></td><td class="n"><b>${tt}</b></td><td class="n"><b>${tt-ta}</b></td><td class="n"><b>${ta}</b></td><td></td></tr></tbody></table>${sign}</div>`;});
+  out.innerHTML=h;$('outBar').style.display='';applyStyle();return;}
  if(S.view==='duty'){
   const du=m.duty;if(!du||!du.days||!du.days.length){out.innerHTML='<div class="warn noprint">ওপরের "Invigilation duty" অংশে পরীক্ষার দিন যোগ করে প্রতিটা রুমে শিক্ষক বাছুন।</div>';$('outBar').style.display='';return;}
   const N=m.dPer||2,rms=dutyRooms();let h='';const rH=n=>Math.min(24,Math.floor(210/Math.max(n,1)));
   du.days.forEach((dy,di)=>{let rows='';rms.forEach(room=>{const dd=data.find(x=>x.r.id===room.id);const ts=(dy.t||{})[room.id]||[];
     rows+=`<tr style="height:${rH(rms.length)}mm"><td class="rm">${esc(room.no)}</td>${Array.from({length:N},(_,k)=>{const t=ts[k]||{};return `<td class="nm">${esc(t.name||'')}</td><td class="sc">${esc(t.school||'')}</td><td></td>`;}).join('')}</tr>`;});
-   h+=`<div class="page dutyp"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}</div><div class="gt">${L_('INVIGILATION DUTY LIST')}</div>
+   h+=`<div class="page dutyp"><div class="ph">${schHead()}<br>${esc(fullTitle(m))}</div><div class="gt">${L_('INVIGILATION DUTY LIST')}</div>
    <div class="dmeta"><span>${L_('Date')}: ${esc(dy.date)}</span><span>${L_('Subject')}: ${esc(dy.subject||'')}</span><span>${L_('Day')} ${di+1}</span></div>
    <table class="dtab"><colgroup><col style="width:7%">${Array.from({length:N},()=>`<col style="width:${N===2?14:9.5}%"><col style="width:${N===2?10.5:8}%"><col style="width:${N===2?22:13.5}%">`).join('')}</colgroup><thead><tr><th rowspan="2">${L_('Room')}</th>${Array.from({length:N},(_,k)=>`<th colspan="3">${L_('Teacher')} ${k+1}</th>`).join('')}</tr>
    <tr>${Array.from({length:N},()=>`<th style="width:${N===2?15:10}%">${L_('Name')}</th><th style="width:${N===2?11:8}%">${L_('School')}</th><th style="width:${N===2?20.5:13}%">${L_('Signature')}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
    <div class="sign" style="margin-top:28px"><span>${L_('Centre Secretary')}: ____________</span><span>${L_('Head of Institution')}: ____________</span></div></div>`;});
   const who={};du.days.forEach((dy,di)=>rms.forEach(room=>((dy.t||{})[room.id]||[]).forEach(t=>{if(!t||!t.name)return;const k=t.name+'|'+t.school;(who[k]=who[k]||{t,d:{}}).d[di]=room.no;})));
   const list=Object.values(who).sort((a,b)=>(a.t.school===S.school?0:1)-(b.t.school===S.school?0:1)||a.t.school.localeCompare(b.t.school)||a.t.name.localeCompare(b.t.name));
-  if(list.length)h+=`<div class="page dutyp"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}</div><div class="gt">${L_('Duty summary')}</div>
+  if(list.length)h+=`<div class="page dutyp"><div class="ph">${schHead()}<br>${esc(fullTitle(m))}</div><div class="gt">${L_('Duty summary')}</div>
    <table class="dtab"><thead><tr><th style="width:24%">${L_('Name')}</th><th style="width:22%">${L_('School')}</th>${du.days.map(dy=>`<th>${esc(String(dy.date).slice(0,5))}</th>`).join('')}</tr></thead><tbody>${list.map(x=>`<tr><td class="nm" style="height:8mm">${esc(x.t.name)}</td><td class="sc">${esc(x.t.school)}</td>${du.days.map((dy,di)=>`<td style="text-align:center;font-weight:900;font-size:15px">${x.d[di]!=null?esc(x.d[di]):''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   out.innerHTML=h;$('outBar').style.display='';applyStyle();return;}
  if(S.view==='desk'){
@@ -779,7 +811,7 @@ function render(){
    const rh=Math.min(18,Math.floor(196/Math.max(r.L,r.R,1)));const side=(c,n,title)=>{let rows='';for(let i=0;i<n;i++){const b=r.grid[c][i];rows+=`<tr style="height:${rh}mm"><td class="dkB">${bno(r,c,i)}</td>${b.map(x=>`<td>${cell(x)}</td>`).join('')}</tr>`;}
     return `<div><div class="dkSide">${title}</div><table class="dkT"><thead><tr><th class="dkB">${L_('Bench')}</th>${Array.from({length:P},(_,k)=>`<th>${P===2?(k?L_('Right'):L_('Left')):L_('Seat')+' '+(k+1)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;};
    const usedB=[0,1].reduce((x,c)=>x+r.grid[c].filter(b=>b.some(y=>y&&G[y[0]].on)).length,0);
-   h+=`<div class="page dsheet"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}${date?' · '+L_('Date')+': '+esc(date):''}</div>
+   h+=`<div class="page dsheet"><div class="ph">${schHead()}<br>${esc(fullTitle(m))}${date?' · '+L_('Date')+': '+esc(date):''}</div>
    <div class="dkHead"><span class="dkRoom">${L_('Room')} ${esc(r.no)}</span><span>${L_('Room seating list')}</span></div>
    <div class="dkSum"><span>${L_('Students')}: <b>${d.n}</b></span><span>${L_('Benches used')}: <b>${usedB}</b> / ${r.L+r.R}</span><span>${L_('Per bench')}: <b>${P}</b></span></div>
    <table class="dkS"><thead><tr><th>${sc?L_('Class'):L_('School')}</th><th>${L_('Roll no.')}</th><th class="c">${L_('Total')}</th></tr></thead><tbody>${used.map(g=>`<tr><td>${esc(sc?g.label:g.full)}</td><td>${rr(d.per[g.i].rolls)}</td><td class="c">${d.per[g.i].rolls.length}</td></tr>`).join('')}</tbody></table>
@@ -806,7 +838,7 @@ function render(){
    const sum=data.filter(d=>per[d.r.no]).map(d=>`<b>${L_('Room')} ${esc(d.r.no)}</b>: ${rr(per[d.r.no].slice().sort(cmp))} (${per[d.r.no].length})`).join(' &nbsp;·&nbsp; ');
    const cols=[];for(let i=0;i<list.length;i+=ROWS)cols.push(list.slice(i,i+ROWS));
    const tp=Math.ceil(cols.length/2);
-   for(let i=0;i<cols.length;i+=2){h+=`<div class="page fbp"><div class="pgno top">${L_('Page')} ${i/2+1} / ${tp}</div><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div>
+   for(let i=0;i<cols.length;i+=2){h+=`<div class="page fbp"><div class="pgno top">${L_('Page')} ${i/2+1} / ${tp}</div><div class="ph">${schHead()}<br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div>
     <div class="gt" style="font-size:24px;margin:4px auto 4px">${esc(sc?g.label:g.full)}</div>
     <div style="text-align:center;font-size:15px;font-weight:700;margin-bottom:4px">${L_(sc?'Class-wise list':'School-wise list')} · ${L_('Students')}: ${list.length}</div>
     ${i===0?`<div style="font-size:13px;margin:0 0 8px;line-height:1.5">${sum}</div>`:''}
@@ -823,13 +855,13 @@ function render(){
    if(!it.h&&n===0&&cols.length){const prevH=[...items.slice(0,ix)].reverse().find(x=>x.h);if(prevH){cur.push(prevH.h.replace('</td></tr>',' '+L_('(continued)')+'</td></tr>'));n++;}}
    cur.push(it.h||it.r);n++;});if(cur.length)cols.push(cur);
   const th=`<tr><th>${L_('Roll no.')}</th><th class="fn">${L_('Room')}</th><th class="fn">${L_('Bench')}</th></tr>`;
-  let h='';const tp=Math.ceil(cols.length/2);for(let i=0;i<cols.length;i+=2){h+=`<div class="page fbp"><div class="pgno top">${L_('Page')} ${i/2+1} / ${tp}</div><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div><div class="gt" style="font-size:22px;margin:4px auto 8px">${L_('FIND YOUR BENCH')}</div><div class="fbcols">${[cols[i],cols[i+1]].filter(Boolean).map(c=>`<table class="fbt"><thead>${th}</thead><tbody>${c.join('')}</tbody></table>`).join('')}</div></div>`;}
+  let h='';const tp=Math.ceil(cols.length/2);for(let i=0;i<cols.length;i+=2){h+=`<div class="page fbp"><div class="pgno top">${L_('Page')} ${i/2+1} / ${tp}</div><div class="ph">${schHead()}<br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div><div class="gt" style="font-size:22px;margin:4px auto 8px">${L_('FIND YOUR BENCH')}</div><div class="fbcols">${[cols[i],cols[i+1]].filter(Boolean).map(c=>`<table class="fbt"><thead>${th}</thead><tbody>${c.join('')}</tbody></table>`).join('')}</div></div>`;}
   out.innerHTML=h;$('outBar').style.display='';applyStyle();return;}
  if(S.view==='gate'){
   const blocks=[];G.filter(g=>g.on).forEach(g=>{const rws=data.filter(d=>d.per[g.i].rolls.length).map(d=>`<tr><td>${rr(d.per[g.i].rolls)}</td><td class="gr">${esc(d.r.no)}</td></tr>`);
    if(rws.length)blocks.push({n:rws.length,h:`<tbody class="gb"><tr><td colspan="2" class="gs">${esc(sc?g.label:g.full)}</td></tr>${rws.join('')}</tbody>`});});
   const pages=[];let cur=[],cnt=0;blocks.forEach(b=>{if(cnt&&cnt+b.n+1>15){pages.push(cur);cur=[];cnt=0;}cur.push(b.h);cnt+=b.n+1;});if(cur.length)pages.push(cur);
-  const tot=blocks.reduce((x,b)=>x+b.n+1,0);out.innerHTML=pages.map((pg,i)=>`<div class="page gate${tot<=8?' big':''}">${pages.length>1?`<div class="pgno top">${L_('Page')} ${i+1} / ${pages.length}</div>`:''}<div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div><div class="gt">${L_('FIND YOUR ROOM')}</div>
+  const tot=blocks.reduce((x,b)=>x+b.n+1,0);out.innerHTML=pages.map((pg,i)=>`<div class="page gate${tot<=8?' big':''}">${pages.length>1?`<div class="pgno top">${L_('Page')} ${i+1} / ${pages.length}</div>`:''}<div class="ph">${schHead()}<br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div><div class="gt">${L_('FIND YOUR ROOM')}</div>
    <table class="gtab"><thead><tr><th>${L_('Roll no.')}</th><th style="width:28%;text-align:center">${L_('Room')}</th></tr></thead>${pg.join('')}</table></div>`).join('');
   $('outBar').style.display='';applyStyle();return;}
  if(S.view==='slips'){
@@ -878,7 +910,7 @@ function render(){
   const inRoom=G.filter(g=>d.per[g.i].rolls.length);
   const dr=`<div class="door">${DOORSVG}<br>${L_('Door')}</div>`,dk=`<div class="desk" style="padding:4px 22px">${L_('Guard desk')}</div>`;
   const fl=has('fl')?dr:'',fr=has('fr')?dr:'';
-  html+=`<div class="page fill"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))} — ${L_('Seat plan')}</div>
+  html+=`<div class="page fill"><div class="ph">${schHead()}<br>${esc(fullTitle(m))} — ${L_('Seat plan')}</div>
   <div class="pmeta"><span class="rbadge">${L_('Room')} ${esc(r.no)}</span><span>${date?L_('Date')+': '+esc(date):''}</span><span>${L_('Students')}: ${d.n} · ${L_('Benches')}: ${r.L+r.R}</span></div>
   <div class="front"><div class="side">${fl}</div><div style="flex:1"><div class="frame"><div class="board">${esc(fullTitle(m))}<small>${L_('Room')} ${esc(r.no)}</small></div></div><div class="tray"></div><div style="display:flex;justify-content:center;margin-top:6px">${dk}</div></div><div class="side">${fr}</div></div>
   <div class="hall2" style="--z:${z}"><div class="hall"><div class="side-h">${L_('LEFT')}</div><div></div><div class="side-h">${L_('RIGHT')}</div></div><div class="hall"><div class="colb">${Lh}</div><div class="aisle">${M().order==='zz'?'<span>Z</span><span>Z</span><span>Z</span>':'<span>↓</span><span>↓</span><span>U</span><span>↑</span><span>↑</span>'}</div><div class="colb">${Rh}</div></div></div>
@@ -887,7 +919,7 @@ function render(){
  out.innerHTML=html;$('outBar').style.display='';
 }
 
-function setMode(x){S.mode=x;save();$('vSch').textContent=x==='sc'?'Class-wise list':'School-wise list';setTimeout(drawClearHint,0);setTimeout(applyLock,0);setTimeout(drawDuty,0);$('routineCard').style.display=x==='sc'?'':'none';if(x==='sc')drawRoutine();$('mSc').classList.toggle('sel',x==='sc');$('mMd').classList.toggle('sel',x==='md');
+function setMode(x){S.mode=x;save();setTimeout(drawAbs,0);$('vSch').textContent=x==='sc'?'Class-wise list':'School-wise list';setTimeout(drawClearHint,0);setTimeout(applyLock,0);setTimeout(drawDuty,0);$('routineCard').style.display=x==='sc'?'':'none';if(x==='sc')drawRoutine();$('mSc').classList.toggle('sel',x==='sc');$('mMd').classList.toggle('sel',x==='md');
  {const m=M();if(!m.year){const d=new Date();m.year=String(d.getFullYear()+(S.mode==='md'&&d.getMonth()>=5?1:0));save();}$('year').value=m.year;}$('title').value=M().title||'';$('msg').innerHTML='';drawRooms();drawGroups();drawDay();render();}
 async function hashPw(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('seat:'+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){let h=0;for(const c of 'seat:'+t)h=(h*31+c.charCodeAt(0))|0;return 'f'+h;}}
 const isUnlocked=()=>{try{return sessionStorage.getItem('mdUnlock')==='1'}catch(e){return false}};
@@ -930,9 +962,9 @@ function drawDuty(){const card=$('dutyCard');card.style.display=isSc()?'none':''
 ['dOwn','dOut'].forEach(id=>$(id).addEventListener('change',()=>{drawDuty();render();}));
 $('dPer').onchange=e=>{S.md.dPer=+e.target.value;save();drawDuty();render();};
 $('dAdd').onclick=()=>{const m=S.md,d=$('dNewDate').value.trim(),sub=$('dNewSub').value.trim();if(!d){$('dMsg').style.color='#c00';$('dMsg').textContent='তারিখ লিখুন।';return;}
- if(!m.duty||!Array.isArray(m.duty.days))m.duty={days:[]};m.duty.days.push({date:d,subject:sub,t:{}});m.duty.sel=m.duty.days.length-1;$('dNewDate').value='';$('dNewSub').value='';$('dMsg').textContent='';save();drawDuty();S.view='duty';save();render();};
+ if(!m.duty||!Array.isArray(m.duty.days))m.duty={days:[]};m.duty.days.push({date:d,subject:sub,t:{}});m.duty.sel=m.duty.days.length-1;setTimeout(drawAbs,0);$('dNewDate').value='';$('dNewSub').value='';$('dMsg').textContent='';save();drawDuty();S.view='duty';save();render();};
 $('dDayBar').addEventListener('click',e=>{const m=S.md,b=e.target;if(b.dataset.day!=null){m.duty.sel=+b.dataset.day;save();drawDuty();}
- if(b.id==='dDel'){let ok=true;try{ok=confirm('এই দিনের ডিউটি মুছে দেবেন?')}catch(x){}if(ok){m.duty.days.splice(m.duty.sel,1);m.duty.sel=m.duty.days.length-1;save();drawDuty();render();}}});
+ if(b.id==='dDel'){let ok=true;try{ok=confirm('এই দিনের ডিউটি মুছে দেবেন?')}catch(x){}if(ok){m.duty.days.splice(m.duty.sel,1);m.duty.sel=m.duty.days.length-1;save();setTimeout(drawAbs,0);drawDuty();render();}}});
 $('dEdit').addEventListener('change',e=>{const t=e.target;if(!t.dataset.rid)return;const m=S.md,dy=m.duty.days[m.duty.sel],{all}=dutyParse();
  const a=dy.t[t.dataset.rid]||(dy.t[t.dataset.rid]=[]);a[+t.dataset.k]=t.value===''?null:all[+t.value];save();drawDuty();render();});
 /* clear all data of the open section */
@@ -942,8 +974,28 @@ function drawClearHint(){const h=$('clearHint');if(h)h.textContent=S.mode==='sc'
 $('clearAll').onclick=()=>{if(mdLocked())return;const nm=S.mode==='sc'?'ক্লাস V–X':'মাধ্যমিক';
  let ok=false;try{ok=confirm(nm+' অংশের সব তথ্য মুছে যাবে: রুম, রোল নম্বর, প্ল্যান, সব কিছু। মুছবেন?')&&confirm('সত্যিই মুছবেন? মুছলে আর ফেরত পাওয়া যাবে না।');}catch(e){}
  if(!ok)return;const pw=S.md&&S.md.pw,fresh=freshPart(S.mode);if(S.mode==='md'&&pw)fresh.pw=pw;S[S.mode]=fresh;if(S.mode==='sc')S.view='plan';save();location.reload();};
+/* absent students */
+function absStudents(){const p=S.md.plan,by={};if(!p)return by;p.rooms.forEach(r=>[0,1].forEach(c=>r.grid[c].forEach((b,row)=>b.forEach(x=>{if(!x)return;const g=p.groups[x[0]],k=g.sk||String(g.full).trim().toLowerCase();
+ (by[k]=by[k]||{name:String(g.full).replace(/ \(Girls\)$/,''),list:[],o:1e9}).o=Math.min(by[k].o,x[0]);by[k].list.push({roll:x[1],room:r.no,bench:benchNo(r,c,row),gi:x[0]});}))));
+ Object.values(by).forEach(v=>v.list.sort((a,b)=>cmp(a.roll,b.roll)));const o={};Object.keys(by).sort((a,b)=>by[a].o-by[b].o).forEach(k=>o[k]=by[k]);return o;}
+function absOf(dy,k,st){const txt=((dy.abs||{})[k]||'').trim();if(!txt)return {abs:[],bad:[]};const t=skipTest(txt),abs=st.list.filter(x=>t(x.roll));
+ const bad=txt.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean).filter(tok=>!st.list.some(x=>skipTest(tok)(x.roll)));return {abs,bad};}
+function drawAbs(){const card=$('absCard');card.style.display=isSc()?'none':'';if(isSc())return;const m=S.md;
+ if(!m.duty||!Array.isArray(m.duty.days))m.duty={days:[]};const days=m.duty.days;if(m.absSel==null||m.absSel>=days.length)m.absSel=days.length-1;
+ $('aDayBar').innerHTML=days.map((d,i)=>`<button data-aday="${i}" class="${m.absSel===i?'sel':''}">${esc(d.date)}${d.subject?' · '+esc(d.subject):''}</button>`).join('');
+ const dy=days[m.absSel],box=$('aEdit');if(!dy){box.innerHTML='<p class="hint">এখনো কোনো পরীক্ষার দিন নেই। নিচে তারিখ আর বিষয় লিখে দিন যোগ করুন।</p>';return;}
+ if(!m.plan){box.innerHTML='<p class="hint">আগে Make seat plan টিপুন।</p>';return;}
+ const by=absStudents();let tot=0,ab=0;
+ box.innerHTML=`<table><tr><th>School</th><th>Absent rolls</th><th style="width:120px">Present</th></tr>`+Object.entries(by).map(([k,st])=>{const r=absOf(dy,k,st);tot+=st.list.length;ab+=r.abs.length;
+  return `<tr><td style="font-weight:700">${esc(st.name)}</td><td><input data-ak="${esc(k)}" value="${esc((dy.abs||{})[k]||'')}" placeholder="কেউ অনুপস্থিত নয়">
+  ${r.abs.length?`<div style="font-size:13px;margin-top:3px">${r.abs.map(x=>`${esc(x.roll)} → Room ${esc(x.room)}, Bench ${x.bench}`).join('<br>')}</div>`:''}${r.bad.length?`<div style="font-size:13px;color:#c00;font-weight:700">পাওয়া যায়নি: ${r.bad.map(esc).join(', ')}</div>`:''}</td>
+  <td style="font-weight:700;font-size:16px">${st.list.length-r.abs.length} / ${st.list.length}</td></tr>`;}).join('')+`<tr><td colspan="2" style="text-align:right;font-weight:800">Total</td><td style="font-weight:800;font-size:16px">${tot-ab} / ${tot}<br><span style="color:#c00">Absent ${ab}</span></td></tr></table>`;}
+$('aEdit').addEventListener('change',e=>{const k=e.target.dataset.ak;if(k==null)return;const m=S.md,dy=m.duty.days[m.absSel];if(!dy)return;dy.abs=dy.abs||{};dy.abs[k]=e.target.value.trim();save();setTimeout(()=>{const a=document.activeElement,fk=a&&a.dataset?a.dataset.ak:null;drawAbs();if(fk!=null){const n=[...$('aEdit').querySelectorAll('input')].find(x=>x.dataset.ak===fk);if(n)n.focus();}if(S.view==='absent')render();},0);});
+$('aDayBar').addEventListener('click',e=>{const i=e.target.dataset.aday;if(i!=null){S.md.absSel=+i;save();drawAbs();}});
+$('aAdd').onclick=()=>{const m=S.md,d=$('aNewDate').value.trim(),sub=$('aNewSub').value.trim();if(!d){$('aMsg').style.color='#c00';$('aMsg').textContent='তারিখ লিখুন।';return;}
+ if(!m.duty||!Array.isArray(m.duty.days))m.duty={days:[]};m.duty.days.push({date:d,subject:sub,t:{}});m.absSel=m.duty.days.length-1;$('aNewDate').value='';$('aNewSub').value='';$('aMsg').textContent='';save();drawAbs();drawDuty();};
 $('mSc').onclick=()=>setMode('sc');$('mMd').onclick=()=>setMode('md');
-$('schoolName').value=S.school;
+$('schoolName').value=S.school;$('schAddr').value=S.addr||'';$('schCode').value=S.code||'';
 setMode(S.mode||'sc');applyStyle();
 }
 </script>
