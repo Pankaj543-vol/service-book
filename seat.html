@@ -292,7 +292,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 {
 const KEY='seatplan_v2';
 const COL=[['#cfe3f8','#06305a'],['#fddcaa','#4a2a00'],['#cdeec3','#123d08'],['#f6cddd','#55102c'],['#ddd6f6','#251a5e'],['#c9ede8','#073f39'],['#f5d0c4','#521a08'],['#e3e3e3','#1a1a1a'],['#f3efb0','#3d3800'],['#d8e7c4','#2a3f10']];
-const TAGS='ABCDEFGHIJ';
+const TAGS='ABCDEFGHIJKLMNOPQRST';
 const TEN={};
 const TBN={'Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'তোমাদের রুম খুঁজে নাও','FIND YOUR BENCH':'তোমাদের বেঞ্চ খুঁজে নাও','ROOM':'রুম','INVIGILATION DUTY LIST':'পরিদর্শক ডিউটি তালিকা','Subject':'বিষয়','Day':'দিন','Teacher':'শিক্ষক','Name':'নাম','Signature':'সই','Centre Secretary':'কেন্দ্র সচিব','Duty summary':'ডিউটির সারাংশ','Room seating list':'রুমের আসন তালিকা','Remarks':'মন্তব্য','Benches used':'ব্যবহৃত বেঞ্চ','Per bench':'প্রতি বেঞ্চে','Page':'পাতা','Total in this room':'এই রুমে মোট'};
 const USES=[['share','Use'],['full','Fill full'],['empty','Keep empty']];
@@ -370,14 +370,14 @@ $('fixBody').addEventListener('click',e=>{const d=e.target.dataset.fd;if(d!=null
 $('addFix').onclick=()=>{const m=M();if(!m.fixed)m.fixed=[];const last=m.fixed[m.fixed.length-1]||{};m.fixed.push({room:last.room||'',school:last.school||'',from:'',to:''});save();drawFix();};
 function drawRooms(){
  const R=M().rooms;
- $('roomBody').innerHTML=R.map((r,i)=>`<tr><td><input data-i="${i}" data-k="no" value="${esc(r.no)}"></td><td><input type="number" min="0" data-i="${i}" data-k="left" value="${esc(r.left)}"></td><td><input type="number" min="0" data-i="${i}" data-k="right" value="${esc(r.right)}"></td><td><select data-i="${i}" data-k="use" style="font-size:15px;padding:6px;width:100%">${USES.map(([v,t])=>`<option value="${v}" ${(r.use||'share')===v?'selected':''}>${t}</option>`).join('')}</select></td><td>${doorMap(r,i)}</td><td class="bcnt" style="font-weight:700;font-size:17px">${benches(r)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
+ $('roomBody').innerHTML=R.map((r,i)=>`<tr><td><input data-i="${i}" data-k="no" value="${esc(r.no)}"></td><td><input type="number" min="0" data-i="${i}" data-k="left" value="${esc(r.left)}"></td><td><input type="number" min="0" data-i="${i}" data-k="right" value="${esc(r.right)}"></td><td><select data-i="${i}" data-k="use" style="font-size:15px;padding:6px;width:100%">${USES.map(([v,t])=>`<option value="${v}" ${(r.use||'share')===v?'selected':''}>${t}</option>`).join('')}</select>${isSc()?'':`<select data-i="${i}" data-k="sx" style="font-size:15px;padding:6px;width:100%;margin-top:4px"><option value="">Boys or girls</option><option value="G" ${r.sx==='G'?'selected':''}>Girls only</option><option value="B" ${r.sx==='B'?'selected':''}>Boys only</option></select>`}</td><td>${doorMap(r,i)}</td><td class="bcnt" style="font-weight:700;font-size:17px">${benches(r)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
  $('roomTotal').textContent='Benches in use: '+R.filter(r=>r.use!=='empty').reduce((s,r)=>s+benches(r),0);setTimeout(drawFix,0);$('ordSel').value=M().order||'u';drawPer();
 }
 $('roomBody').addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(k!=='left'&&k!=='right')return;const r=M().rooms[t.dataset.i];if(!r)return;
  r[k]=Math.max(0,parseInt(t.value)||0);save();const c=t.closest('tr').querySelector('.bcnt');if(c)c.textContent=benches(r);
  $('roomTotal').textContent='Benches in use: '+M().rooms.filter(x=>x.use!=='empty').reduce((s,x)=>s+benches(x),0);drawPer();});
 $('roomBody').addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(t.dataset.dr){const r=M().rooms[t.dataset.i];let a=doorsOf(r).filter(x=>x!==t.dataset.dr);if(t.checked)a.push(t.dataset.dr);r.doors=a;delete r.door;save();render();return;}if(!k)return;const r=M().rooms[t.dataset.i];
- r[k]=k==='no'||k==='door'||k==='use'||k==='doorB'?t.value.trim():Math.max(0,parseInt(t.value)||0);if(k==='door'||k==='doorB'){save();render();return;}if(k==='no'){save();drawRooms();drawMove();render();return;}save();drawRooms();});
+ r[k]=k==='no'||k==='door'||k==='use'||k==='doorB'||k==='sx'?t.value.trim():Math.max(0,parseInt(t.value)||0);if(k==='door'||k==='doorB'){save();render();return;}if(k==='no'){save();drawRooms();drawMove();render();return;}save();drawRooms();});
 $('roomBody').addEventListener('click',e=>{const dt=e.target.closest&&e.target.closest('[data-dt]');if(dt){const r=M().rooms[dt.dataset.i],v=dt.dataset.dt;let a=doorsOf(r).filter(x=>x!==v);if(!dt.classList.contains('on'))a.push(v);r.doors=a;delete r.door;save();drawRooms();render();return;}const d=e.target.dataset.d;if(d!=null){M().rooms.splice(+d,1);save();drawRooms();}});
 $('ordSel').onchange=e=>{M().order=e.target.value;save();};
 $('addRoom').onclick=()=>{const R=M().rooms,last=R[R.length-1]||{left:9,right:10,per:isSc()?4:2};R.push({id:newId(),no:String((parseInt(last.no)||R.length)+1),left:last.left,right:last.right,doors:[]});save();drawRooms();};
@@ -386,13 +386,13 @@ function drawGroups(){
  const G=M().groups,sc=isSc();
  $('gTitle').innerHTML='<span class="no">3</span>'+(sc?'Classes and roll numbers':'Schools and roll numbers');
  $('gHint').textContent=sc?'প্রতি ক্লাস-সেকশনের রোল কত থেকে কত। মাঝে কোনো রোল না থাকলে Leave out ঘরে লিখুন, যেমন 12, 15 বা 20-22। সারা বছর মনে থাকবে।':'যে স্কুলগুলো মাধ্যমিক দিতে আসবে: নাম, প্রথম রোল, শেষ রোল। মাঝে কোনো রোল না থাকলে Leave out ঘরে লিখুন, যেমন 0007, 0012 বা 0020-0022। একই স্কুলের কয়েক রকম রোল থাকলে একই নাম দিয়ে আলাদা লাইনে লিখুন, অ্যাপ সেগুলো এক স্কুল ধরবে।';
- $('gHead').innerHTML=`<tr>${sc?'':'<th>Tag</th>'}<th>${sc?'Class':'School name'}</th><th>Roll from</th><th>Roll to</th><th>Start from</th><th>Leave out rolls</th><th>Students</th><th></th></tr>`;
- $('gBody').innerHTML=G.map((c,i)=>`<tr>${sc?'':`<td><b>${TAGS[i]||'?'}</b></td>`}<td><input data-i="${i}" data-k="name" value="${esc(c.name)}"></td><td><input data-i="${i}" data-k="from" value="${esc(c.from)}"></td><td><input data-i="${i}" data-k="to" value="${esc(c.to)}"></td><td><select data-i="${i}" data-k="start" style="font-size:15px;padding:6px;width:100%"><option value="first">First roll</option><option value="last" ${c.start==='last'?'selected':''}>Last roll</option></select></td><td><input data-i="${i}" data-k="skip" value="${esc(c.skip||'')}" placeholder="12, 15"></td><td>${(c.from||c.to)&&!cnt(c.from,c.to,c.skip)?'<b style="color:#c00">check</b>':cnt(c.from,c.to,c.skip)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
+ $('gHead').innerHTML=`<tr>${sc?'':'<th>Tag</th>'}<th>${sc?'Class':'School name'}</th><th>Roll from</th><th>Roll to</th><th>Start from</th>${sc?'':'<th>Boys / Girls</th>'}<th>Leave out rolls</th><th>Students</th><th></th></tr>`;
+ $('gBody').innerHTML=G.map((c,i)=>`<tr>${sc?'':`<td><b>${TAGS[i]||'?'}</b></td>`}<td><input data-i="${i}" data-k="name" value="${esc(c.name)}"></td><td><input data-i="${i}" data-k="from" value="${esc(c.from)}"></td><td><input data-i="${i}" data-k="to" value="${esc(c.to)}"></td><td><select data-i="${i}" data-k="start" style="font-size:15px;padding:6px;width:100%"><option value="first">First roll</option><option value="last" ${c.start==='last'?'selected':''}>Last roll</option></select></td>${sc?'':`<td><select data-i="${i}" data-k="sx" style="font-size:15px;padding:6px;width:100%;min-width:84px"><option value="B">Boys</option><option value="G" ${c.sx==='G'?'selected':''}>Girls</option></select></td>`}<td><input data-i="${i}" data-k="skip" value="${esc(c.skip||'')}" placeholder="12, 15"></td><td>${(c.from||c.to)&&!cnt(c.from,c.to,c.skip)?'<b style="color:#c00">check</b>':cnt(c.from,c.to,c.skip)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
  $('gTotal').textContent='Total students: '+G.reduce((s,c)=>s+cnt(c.from,c.to,c.skip),0);drawPer();if(isSc())drawRoutine();
 }
 $('gBody').addEventListener('change',e=>{const t=e.target;if(t.dataset.k){M().groups[t.dataset.i][t.dataset.k]=t.value.trim();save();drawGroups();}});
 $('gBody').addEventListener('click',e=>{const d=e.target.dataset.d;if(d!=null){M().groups.splice(+d,1);save();drawGroups();}});
-$('addG').onclick=()=>{if(!isSc()&&M().groups.length>=10)return;M().groups.push({name:'',from:isSc()?'1':'',to:''});save();drawGroups();};
+$('addG').onclick=()=>{if(!isSc()&&M().groups.length>=20)return;M().groups.push({name:'',from:isSc()?'1':'',to:''});save();drawGroups();};
 
 $('schoolName').oninput=e=>{S.school=e.target.value;save()};
 $('title').oninput=e=>{M().title=e.target.value;save()};
@@ -478,23 +478,51 @@ function bestLanes(G,rooms,P,routine){
  });
  return best;
 }
+/* girls and boys in separate rooms (Madhyamik condition) */
+function sexRooms(rooms,girls){const gR=rooms.filter(r=>r.sx==='G'),bR=rooms.filter(r=>r.sx==='B'),any=rooms.filter(r=>r.sx!=='G'&&r.sx!=='B');
+ let c=gR.reduce((a,r)=>a+cap(r),0);const pick=[];for(let i=any.length-1;i>=0&&c<girls;i--){pick.unshift(any[i]);c+=cap(any[i]);}
+ const g=gR.concat(pick),b=bR.concat(any.filter(r=>!pick.includes(r)));return {g,b};}
+function seatSplit(G,rooms,relaxed){const m=M();
+ const nG=G.reduce((a,g)=>a+(g.sx==='G'?g.rolls.length:0),0),nB=G.reduce((a,g)=>a+(g.sx!=='G'?g.rolls.length:0),0);
+ if(!m.sepSex||!nG||!nB)return seatAll(G,rooms,relaxed);
+ const sr=sexRooms(rooms,nG);
+ const Gg=G.map(g=>Object.assign({},g,{rolls:g.sx==='G'?g.rolls:[]})),Gb=G.map(g=>Object.assign({},g,{rolls:g.sx!=='G'?g.rolls:[]}));
+ const out={},empty=r=>{const L=+r.left||0,R=+r.right||0,P=m.per||2;return {no:r.no,id:r.id,L,R,P,grid:[Array.from({length:L},()=>Array(P).fill(0)),Array.from({length:R},()=>Array(P).fill(0))]};};
+ const a=sr.g.length?seatAll(Gg,sr.g,relaxed):{rooms:[],rest:nG},b=sr.b.length?seatAll(Gb,sr.b,relaxed):{rooms:[],rest:nB};
+ a.rooms.forEach(x=>{x.sx='G';out[x.id]=x;});b.rooms.forEach(x=>{x.sx='B';out[x.id]=x;});
+ rooms.forEach(r=>{if(!out[r.id])out[r.id]=empty(r);});
+ /* forced: leftovers go to free seats of the other rooms, empty benches first, never beside the other sex if it can be helped */
+ let rest=0;const sexOf=x=>G[x[0]].sx==='G'?'G':'B';
+ [[Gg,'G',sr.b],[Gb,'B',sr.g.concat(rooms.filter(r=>!sr.g.includes(r)&&!sr.b.includes(r)))]].forEach(([GG,sx,tgt])=>{
+  const pend=[];GG.forEach(g=>{for(let k=g.p||0;k<g.rolls.length;k++)pend.push([g.i,g.rolls[k]]);});
+  if(!pend.length)return;
+  for(const pass of [0,1,2,3]){if(!pend.length)break;tgt.map(r=>out[r.id]).forEach(R=>R.grid.forEach(col=>col.forEach(bn=>{
+   for(let s=0;s<bn.length&&pend.length;s++){if(bn[s])continue;
+    const nb=[bn[s-1],bn[s+1]].filter(Boolean);
+    if(pass===0&&bn.some(Boolean))continue;
+    if(pass<=1&&nb.some(x=>sexOf(x)!==sx))continue;
+    let j=pend.findIndex(x=>!nb.some(y=>G[y[0]].sk===G[x[0]].sk));
+    if(j<0){if(pass<3||!relaxed)continue;j=0;}
+    bn[s]=pend.splice(j,1)[0];}})));}
+  rest+=pend.length;});
+ return {rooms:rooms.map(r=>out[r.id]),rest};}
 function seatMd(G,rooms,relaxed){const m=S.md,fx=(m.fixed||[]).filter(f=>f.room&&f.school);
- if(!fx.length)return seatAll(G,rooms,relaxed);
+ if(!fx.length)return seatSplit(G,rooms,relaxed);
  const where=new Map();fx.forEach(f=>fixRolls(f).forEach(r=>{const k=String(f.school).trim().toLowerCase()+'|'+r;if(!where.has(k))where.set(k,f.room);}));
- const keyOf=g=>String(g.full).trim().toLowerCase();
+ const keyOf=g=>g.sk||String(g.full).trim().toLowerCase();
  const fixedIds=new Set(fx.map(f=>f.room));let rest=0;const out={};
  rooms.filter(r=>fixedIds.has(r.id)).forEach(r=>{const Gs=G.map(g=>Object.assign({},g,{rolls:g.rolls.filter(x=>where.get(keyOf(g)+'|'+x)===r.id)}));
   let res=seatAll(Gs,[Object.assign({},r,{use:'full'})],false);if(res.rest>0&&relaxed)res=seatAll(Gs,[Object.assign({},r,{use:'full'})],true,true);rest+=res.rest;out[r.id]=res.rooms[0];});
  const others=rooms.filter(r=>!fixedIds.has(r.id));
  const Gr=G.map(g=>Object.assign({},g,{rolls:g.rolls.filter(x=>!where.has(keyOf(g)+'|'+x))}));
  const left=Gr.reduce((a,g)=>a+g.rolls.length,0);
- if(left){if(others.length){const res=seatAll(Gr,others,relaxed);rest+=res.rest;res.rooms.forEach(x=>{out[x.id]=x;});}else rest+=left;}
+ if(left){if(others.length){const res=seatSplit(Gr,others,relaxed);rest+=res.rest;res.rooms.forEach(x=>{out[x.id]=x;});}else rest+=left;}
  others.forEach(r=>{if(!out[r.id]){const L=+r.left||0,Rr=+r.right||0,P=S.md.per||2;out[r.id]={no:r.no,id:r.id,L,R:Rr,P,grid:[Array.from({length:L},()=>Array(P).fill(0)),Array.from({length:Rr},()=>Array(P).fill(0))]};}});
  return {rooms:rooms.map(r=>out[r.id]),rest};}
 $('make').onclick=()=>{
  const m=M(),sc=isSc(),msg=$('msg');
- const G=[];m.groups.forEach((c,i)=>{const r=rollsOf(c);if(c.start==='last')r.reverse();if(r.length)G.push({label:sc?c.name:TAGS[i],full:sc?c.name:(c.name||'School '+TAGS[i]),rolls:r});});
- {const mg=[];G.forEach(g=>{const k=String(sc?g.label:g.full).trim().toLowerCase();const f=mg.find(x=>x.k===k);if(f)f.rolls=f.rolls.concat(g.rolls);else mg.push(Object.assign(g,{k}));});G.length=0;mg.forEach(x=>G.push(x));}
+ const G=[];m.groups.forEach((c,i)=>{const r=rollsOf(c);if(c.start==='last')r.reverse();if(r.length){const nm=sc?c.name:(c.name||'School '+TAGS[i]),gs=!sc&&c.sx==='G';G.push({label:sc?c.name:TAGS[i],full:gs?nm+' (Girls)':nm,sk:String(nm).trim().toLowerCase(),sx:gs?'G':'B',rolls:r});}});
+ {const mg=[];G.forEach(g=>{const k=sc?String(g.label).trim().toLowerCase():(m.sepSex?g.sk+'|'+g.sx:g.sk);const f=mg.find(x=>x.k===k);if(f){f.rolls=f.rolls.concat(g.rolls);if(f.sx!==g.sx){f.sx='B';f.full=f.full.replace(/ \(Girls\)$/,'');}}else mg.push(Object.assign(g,{k}));});G.length=0;mg.forEach(x=>G.push(x));}
  G.forEach((g,i)=>g.i=i);
  const rooms=m.rooms.filter(r=>benches(r)>0&&r.use!=='empty');
  if(!G.length){msg.innerHTML='<div class="warn">রোল নম্বর লেখা নেই।</div>';return;}
@@ -506,7 +534,7 @@ $('make').onclick=()=>{
  else{res=seatMd(G,rooms,false);
   if(res.rest>0&&m.pairMode==='never'){const pc=pairCalc();msg.innerHTML=`<div class="warn" style="background:#fde2e2;border-color:#c00"><b>প্ল্যান বানানো হয়নি।</b> "কাউকে পাশাপাশি নয়" নিয়মে ${res.rest} জনের জায়গা হচ্ছে না। এই নিয়মে মোট ${pc.need2}টা বেঞ্চ লাগবে, আছে ${pc.B}টা, অর্থাৎ <b>আরও ${Math.max(1,pc.need2-pc.B)}টা বেঞ্চ</b> দরকার। ঘর যোগ করুন, অথবা ওপরে "সবাইকে বসাও" পথটা বাছুন।</div>`;return;}
   if(res.rest>0){res=seatMd(G,rooms,true);relaxed=true;}}
- PAIRMSG=[];m.plan={made:new Date().toLocaleString('en-GB'),groups:G.map(g=>({label:g.label,full:g.full})),rooms:res.rooms};
+ PAIRMSG=[];m.plan={made:new Date().toLocaleString('en-GB'),groups:G.map(g=>({label:g.label,full:g.full,sk:g.sk,sx:g.sx})),rooms:res.rooms};
  m.sel=-1;save();
  let t=`Students: ${total} · Seats: ${seats} · Empty seats: ${Math.max(0,seats-total)}.`;
  if(res.rest>0)msg.innerHTML=`<div class="warn">${t} আরও ${res.rest} জনের জায়গা নেই — ঘর বা বেঞ্চ বাড়ান।</div>`;
@@ -516,6 +544,8 @@ $('make').onclick=()=>{
   if((m.fixed||[]).some(f=>f.room&&f.school)){msg.innerHTML=`<div class="warn">${t}<br><b>${pairs}টা বেঞ্চে একই স্কুলের দুজন পাশাপাশি বসেছে</b> (${pr})। বাঁধা রোলের রুমে একটা স্কুলের ছাত্র বেঞ্চের চেয়ে বেশি হলে এমন হয়। এড়াতে সেই রুমে অন্য স্কুলের কিছু রোলও দিন, বা রোল কমান।</div>`;}
   else msg.innerHTML=`<div class="warn">${t}<br><b>${pairs}টা বেঞ্চে একই ${sc?'ক্লাসের':'স্কুলের'} দুজন পাশাপাশি বসেছে।</b> এর চেয়ে কম করা সম্ভব নয়, কারণ <b>${esc(big.full)}</b> এর ${big.rolls.length} জন ছাত্র, কিন্তু বেঞ্চ আছে মোট ${nb}টা। প্রতি বেঞ্চে এই ${sc?'ক্লাসের':'স্কুলের'} ${half} জনের বেশি আলাদা করে বসানো যায় না।${need>nb?`<br>কাউকে পাশাপাশি না বসাতে হলে অন্তত <b>${need-nb}টা বেঞ্চ বেশি</b> লাগবে (মোট ${need}টা)। Rooms এ আরেকটা ঘর যোগ করুন বা "Keep empty" ঘর "Use" করুন।`:''}</div>`;}
  else msg.innerHTML=`<div class="ok">${t} প্ল্যান সেভ হয়েছে।</div>`;
+ if(!sc&&m.sepSex){const mx=m.plan.rooms.map(r=>{let g=0,b=0;r.grid.forEach(col=>col.forEach(bn=>bn.forEach(x=>{if(x){if(G[x[0]].sx==='G')g++;else b++;}})));return g&&b?`Room ${esc(r.no)} (মেয়ে ${g}, ছেলে ${b})`:'';}).filter(Boolean);
+  if(mx.length)msg.innerHTML+=`<div class="warn" style="background:#fde2e2;border-color:#c00"><b>ছেলে আর মেয়ে একই রুমে:</b> ${mx.join(', ')}। মেয়েদের বা ছেলেদের রুমে জায়গা কম ছিল। আলাদা রাখতে আরও একটা রুম Girls only / Boys only করুন।</div>`;}
  drawDay();render();
 };
 
@@ -524,12 +554,20 @@ function pairCalc(){const m=M(),P=m.per||2,half=Math.ceil(P/2),by={};
  m.groups.forEach(c=>{const k=String(c.name||'').trim().toLowerCase();if(!k)return;by[k]=(by[k]||{n:0,name:c.name});by[k].n+=cnt(c.from,c.to,c.skip);});
  const arr=Object.values(by).sort((a,b)=>b.n-a.n),T=arr.reduce((x,a)=>x+a.n,0),B=m.rooms.filter(r=>r.use!=='empty').reduce((x,r)=>x+benches(r),0),big=arr[0]||{n:0,name:''};
  return {P,half,T,B,big,fit1:T<=P*B,pairs1:Math.max(0,big.n-half*B),need2:Math.max(Math.ceil(T/P),Math.ceil(big.n/half))};}
+function sexBox(){const m=M();let nG=0,nB=0;m.groups.forEach(c=>{const n=cnt(c.from,c.to,c.skip);if(c.sx==='G')nG+=n;else nB+=n;});
+ const rooms=m.rooms.filter(r=>benches(r)>0&&r.use!=='empty'),sr=sexRooms(rooms,nG),cg=sr.g.reduce((a,r)=>a+cap(r),0),cb=sr.b.reduce((a,r)=>a+cap(r),0);
+ let info;
+ if(!nG)info='<span style="color:#555">কোনো লাইনে Girls বাছা নেই। মেয়েদের রোলের লাইনে "Boys / Girls" ঘরে Girls বাছুন।</span>';
+ else{const ok=cg>=nG&&cb>=nB;
+  info=`মেয়ে ${nG} জন · ছেলে ${nB} জন<br>মেয়েদের রুম: <b>${sr.g.map(r=>esc(r.no)).join(', ')||'—'}</b> (সিট ${cg}) · ছেলেদের রুম: <b>${sr.b.map(r=>esc(r.no)).join(', ')||'—'}</b> (সিট ${cb})<br>`+
+  (ok?'<span style="color:#1b5e20;font-weight:700">আলাদা রুমে হয়ে যাবে।</span>':`<span style="color:#c00;font-weight:700">${cg<nG?'মেয়েদের রুমে '+(nG-cg)+' জনের জায়গা কম':'ছেলেদের রুমে '+(nB-cb)+' জনের জায়গা কম'}। বাধ্য হয়ে তারা অন্য রুমের ফাঁকা সিটে বসবে, প্রথমে ফাঁকা বেঞ্চে।</span>`);}
+ return `<h3 style="font-size:16px;margin:14px 0 4px">ছেলে আর মেয়ে</h3><label class="pair${m.sepSex?' on':''}" style="display:block"><input type="checkbox" id="sepSex" ${m.sepSex?'checked':''} style="width:auto"> <b>ছেলে আর মেয়ে আলাদা রুমে বসাও</b><div style="margin-top:4px">${info}</div><div class="hint" style="margin-top:4px">কোন রুম মেয়েদের, সেটা Rooms অংশে "Girls only" বেছে ঠিক করুন। না বাছলে অ্যাপ তালিকার শেষের রুমগুলো মেয়েদের দেবে। টিক না দিলে ছেলে-মেয়ে একই রুমে বসতে পারে।</div></label>`;}
 function drawPair(){const box=$('pairBox');if(isSc()){box.innerHTML='';return;}const m=M(),c=pairCalc();if(!c.T){box.innerHTML='';return;}const mode=m.pairMode||'allow';
  const card=(v,title,body,ok)=>`<label class="pair${mode===v?' on':''}"><input type="radio" name="pmode" value="${v}" ${mode===v?'checked':''} style="width:auto"> <b>${title}</b><div style="margin-top:4px;color:${ok?'#1b5e20':'#c00'};font-weight:700">${body}</div></label>`;
  box.innerHTML=`<h3 style="font-size:16px;margin:14px 0 4px">একই স্কুলের ছাত্র পাশাপাশি</h3><p class="hint" style="margin:0 0 6px">সবচেয়ে বড় স্কুল: <b>${esc(c.big.name)}</b> — ${c.big.n} জন · মোট ছাত্র ${c.T} · বেঞ্চ ${c.B}টা · প্রতি বেঞ্চে ${c.P} জন</p><div class="pairs">`+
  card('allow','পথ ১: সবাইকে বসাও, দরকারে কম সংখ্যক পাশাপাশি',!c.fit1?`সিট কম: আরও ${Math.ceil((c.T-c.P*c.B)/c.P)}টা বেঞ্চ লাগবে`:c.pairs1?`${c.pairs1}টা বেঞ্চে একই স্কুলের দুজন পাশাপাশি বসবে (এর কম সম্ভব নয়)`:'কেউ পাশাপাশি বসবে না',c.fit1&&!c.pairs1)+
- card('never','পথ ২: কাউকে পাশাপাশি নয়, দরকারে বেঞ্চে একজন',c.need2<=c.B?`${c.need2}টা বেঞ্চ লাগবে, আছে ${c.B}টা — হয়ে যাবে`:`${c.need2}টা বেঞ্চ লাগবে, আছে ${c.B}টা — আরও ${c.need2-c.B}টা বেঞ্চ দরকার`,c.need2<=c.B)+`</div>`;}
-$('pairBox').addEventListener('change',e=>{if(e.target.name==='pmode'){M().pairMode=e.target.value;save();drawPair();}});
+ card('never','পথ ২: কাউকে পাশাপাশি নয়, দরকারে বেঞ্চে একজন',c.need2<=c.B?`${c.need2}টা বেঞ্চ লাগবে, আছে ${c.B}টা — হয়ে যাবে`:`${c.need2}টা বেঞ্চ লাগবে, আছে ${c.B}টা — আরও ${c.need2-c.B}টা বেঞ্চ দরকার`,c.need2<=c.B)+`</div>`+sexBox();}
+$('pairBox').addEventListener('change',e=>{if(e.target.name==='pmode'){M().pairMode=e.target.value;save();drawPair();}if(e.target.id==='sepSex'){M().sepSex=e.target.checked;save();drawPair();}});
 function drawPer(){
  const m=M(),tot=m.groups.reduce((s,c)=>s+cnt(c.from,c.to,c.skip),0),have=m.rooms.filter(r=>r.use!=='empty').reduce((s,r)=>s+benches(r),0);
  const opts=[2,3,4].map(k=>({k,need:Math.ceil(tot/k),fit:have*k>=tot}));
@@ -591,13 +629,14 @@ function pinSet(){const m=M(),set=new Set();(m.fixed||[]).filter(f=>f.room&&f.sc
 function pairList(){const p=curPlan(),o=[];if(!p)return o;
  p.rooms.forEach((r,ri)=>r.grid.forEach((col,c)=>col.forEach((b,row)=>{for(let k=0;k+1<b.length;k++)if(b[k]&&b[k+1]&&b[k][0]===b[k+1][0])o.push({ri,c,row,k});})));return o;}
 function benchPairs(b){let n=0;for(let k=0;k+1<b.length;k++)if(b[k]&&b[k+1]&&b[k][0]===b[k+1][0])n++;return n;}
-function fixOne(x){const p=curPlan(),pin=pinSet(),key=s=>String(p.groups[s[0]].full).trim().toLowerCase()+'|'+s[1];
+function fixOne(x){const p=curPlan(),pin=pinSet(),key=s=>(p.groups[s[0]].sk||String(p.groups[s[0]].full).trim().toLowerCase())+'|'+s[1];
  const B=p.rooms[x.ri].grid[x.c][x.row];
  for(const k of [x.k+1,x.k]){const a=B[k];if(!a)continue;const ap=pin.has(key(a));
   const order=[x.ri].concat(p.rooms.map((_,i)=>i).filter(i=>i!==x.ri));
   for(const ri of order){if(ri!==x.ri&&ap)continue;const r=p.rooms[ri];
    for(let c=0;c<2;c++)for(let row=0;row<r.grid[c].length;row++){const T=r.grid[c][row];if(T===B)continue;
-    for(let j=0;j<T.length;j++){const t=T[j];if(t&&t[0]===a[0])continue;if(t&&ri!==x.ri&&pin.has(key(t)))continue;
+    const sxOf=z=>p.groups[z[0]].sx||'B',occ=r.grid.flat().flat().filter(Boolean).map(sxOf);
+    for(let j=0;j<T.length;j++){const t=T[j];if(t&&t[0]===a[0])continue;if(M().sepSex&&(t?sxOf(t)!==sxOf(a):(ri!==x.ri&&occ.some(z=>z!==sxOf(a)))))continue;if(t&&ri!==x.ri&&pin.has(key(t)))continue;
      const before=benchPairs(B)+benchPairs(T);B[k]=t||null;T[j]=a;const after=benchPairs(B)+benchPairs(T);
      if(after<before){return {a,t,from:[x.ri,x.c,x.row,k],to:[ri,c,row,j]};}
      B[k]=a;T[j]=t;}}}}
