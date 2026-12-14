@@ -67,6 +67,15 @@ table.ed th{background:var(--soft)}
 .bench:before{content:'';position:absolute;left:3px;right:3px;bottom:-19px;height:13px;background:#d9a466 repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 26px,rgba(60,30,5,.2) 26px 27px);border:1.5px solid #4a2a08;border-radius:3px}
 .bench:after{content:'';position:absolute;left:7px;right:7px;bottom:-23px;height:4px;border-left:4px solid #4a2a08;border-right:4px solid #4a2a08;pointer-events:none}
 .seat{box-shadow:0 0 0 1px #4a2a08}
+/* bench design: 3D */
+.mbn{display:none}
+.bs-3d .mbn{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;min-width:26px;padding:0 3px;background:#000;color:#fff;font-weight:800;font-size:17px;line-height:1;border-radius:3px}
+.bs-3d .mbn small{font-size:8px;font-weight:700}
+.bs-3d .bench{background:#fff;border:2px solid #000;border-radius:0;margin:11px 11px 16px 0;box-shadow:0 9px 0 -1px #9a9a9a,0 9px 0 1px #000}
+.bs-3d .bench:before{left:4px;right:-11px;top:-11px;bottom:auto;height:9px;background:#dcdcdc;border:1.5px solid #000;border-radius:0;transform:skewX(-45deg);transform-origin:bottom left}
+.bs-3d .bench:after{left:auto;right:-12px;top:-6px;bottom:-1px;width:10px;height:auto;background:#b4b4b4;border:1.5px solid #000;transform:skewY(-45deg);transform-origin:top left}
+.bs-3d .seat{box-shadow:none;border:1px solid #000;border-top-width:1px}
+.bs-3d .bw2 .bn{display:none}
 /* bench design: line */
 .bs-line .bench{background:#fff;border:2.5px solid #000;border-radius:4px}
 .bs-line .bench:before{background:repeating-linear-gradient(45deg,#000 0 1.2px,#fff 1.2px 5px);border:1.5px solid #000}
@@ -709,9 +718,9 @@ $('dlPdf').onclick=makePdf;
 $('vDuty').onclick=()=>{S.view='duty';save();render();};$('vDesk').onclick=()=>{S.view='desk';save();render();};$('vStk').onclick=()=>{S.view='sticker';save();render();};$('vDoor').onclick=()=>{S.view='door';save();render();};$('vBench').onclick=()=>{S.view='bench';save();render();};$('vGate').onclick=()=>{S.view='gate';save();render();};$('lEn').onclick=()=>{S.lang='en';save();render();};$('lBn').onclick=()=>{S.lang='bn';save();render();};
 $('vPlan').onclick=()=>{S.view='plan';save();render();};$('vSlip').onclick=()=>{S.view='slips';save();render();};
 $('pr2').onclick=()=>{try{window.print()}catch(e){}};
-const STYLES=[['wood','1. Wooden'],['line','2. Black line'],['solid','3. Dark seat'],['simple','4. Simple box']];
+const STYLES=[['wood','1. Wooden'],['line','2. Black line'],['solid','3. Dark seat'],['simple','4. Simple box'],['3d','5. 3D bench']];
 function applyStyle(){const st=S.bench||'wood';$('out').className=(EDIT?'editing ':'')+'bs-'+st+(S.bw?' bw-prev':'');
- const card=(sc)=>`<div class="bw2"><span class="bn"><small>Bench</small>1</span><div class="bench"><span class="seat" style="border-top-color:#06305a"><small>${sc?'V-A':'Bandipur HS'}</small>12</span><span class="seat e">—</span></div></div>`;
+ const card=(sc)=>`<div class="bw2"><span class="bn"><small>Bench</small>1</span><div class="bench"><span class="seat" style="border-top-color:#06305a"><small>${sc?'V-A':'Bandipur HS'}</small>12</span><span class="mbn"><small>Bench</small>1</span><span class="seat e">—</span></div></div>`;
  $('dPrev').innerHTML=STYLES.map(([v,t])=>`<label class="${st===v?'on':''} bs-${v} bw-prev"><input type="radio" name="bst" value="${v}" ${st===v?'checked':''} style="width:auto"> <b>${t}</b><div style="margin-top:6px;padding-bottom:22px">${card(isSc())}</div></label>`).join('');
  $('bwChk').checked=!!S.bw;}
 $('dPrev').addEventListener('change',e=>{if(e.target.name==='bst'){S.bench=e.target.value;save();applyStyle();}});
@@ -841,14 +850,14 @@ function render(){
   const room=(r.id&&m.rooms.find(x=>x.id===r.id))||m.rooms.find(x=>String(x.no)===String(r.no))||{};const ds=doorsOf(room),has=x=>ds.includes(x),DB=doorBenches(room),_w=[['lf',1],['lm',Math.ceil(r.L/2)],['lb',r.L],['rf',r.L+1],['rm',r.L+Math.ceil(r.R/2)],['rb',r.L+r.R]].forEach(([k,n])=>{if(has(k)&&n>0)DB.add(n);}),anyL=[...DB].some(n=>n>=1&&n<=r.L),anyR=[...DB].some(n=>n>r.L&&n<=r.L+r.R);
   const ds2=`<span>${DOORSVG}</span>${L_('Door')}`,slot=(c,n)=>(c?anyR:anyL)?`<span class="dslot">${n&&DB.has(n)?ds2:''}</span>`:'';
   const bench=(c,row)=>{const b=r.grid[c][row];
-   return `<div class="bw2 ${c?'r':''}">${slot(c,bno(r,c,row))}<span class="bn"><small>${L_('Bench')}</small>${bno(r,c,row)}</span><div class="bench">${!EDIT&&b.every(x=>!x||!G[x[0]].on)?`<span class="seat e eb">${L_('EMPTY BENCH')}</span>`:b.map((s,k)=>{const pos=`data-pos="${ri},${c},${row},${k}"`,pk=PICK===`${ri},${c},${row},${k}`?' pick':'';if(!s||!G[s[0]].on)return `<span class="seat e${pk}" ${pos}>${L_('Empty')}</span>`;const g=G[s[0]];return `<span class="seat${pk}" ${pos} style="border-top-color:${g.col[1]}"><small style="color:${g.col[1]}">${esc(sc?g.label:g.full)}</small>${rollHtml(s[1])}</span>`}).join('')}</div></div>`;};
+   return `<div class="bw2 ${c?'r':''}">${slot(c,bno(r,c,row))}<span class="bn"><small>${L_('Bench')}</small>${bno(r,c,row)}</span><div class="bench">${!EDIT&&b.every(x=>!x||!G[x[0]].on)?`<span class="seat e eb">${L_('EMPTY BENCH')}</span><span class="mbn"><small>${L_('Bench')}</small>${bno(r,c,row)}</span>`:b.map((s,k)=>{const pos=`data-pos="${ri},${c},${row},${k}"`,pk=PICK===`${ri},${c},${row},${k}`?' pick':'';if(!s||!G[s[0]].on)return `<span class="seat e${pk}" ${pos}>${L_('Empty')}</span>`;const g=G[s[0]];return `<span class="seat${pk}" ${pos} style="border-top-color:${g.col[1]}"><small style="color:${g.col[1]}">${esc(sc?g.label:g.full)}</small>${rollHtml(s[1])}</span>`}).map((h,k,a)=>k===Math.ceil(a.length/2)-1?h+`<span class="mbn"><small>${L_('Bench')}</small>${bno(r,c,row)}</span>`:h).join('')}</div></div>`;};
   const blank=c=>`<div class="bw2 nob">${slot(c,0)}<span class="bn">-</span><div class="bench"><span class="seat">-</span></div></div>`;
   let Lh='',Rh='';for(let i=0;i<Math.max(r.L,r.R);i++){Lh+=i<r.L?bench(0,i):blank(0);Rh+=i<r.R?bench(1,i):blank(1);}
   const rowsN=Math.max(r.L,r.R),z=(Math.min(.9,.9*10/Math.max(rowsN,1))*((has('bl')||has('bc')||has('br'))?.92:1)).toFixed(3);
   const inRoom=G.filter(g=>d.per[g.i].rolls.length);
   const dr=`<div class="door">${DOORSVG}<br>${L_('Door')}</div>`,dk=`<div class="desk" style="padding:4px 22px">${L_('Guard desk')}</div>`;
   const fl=has('fl')?dr:'',fr=has('fr')?dr:'';
-  html+=`<div class="page"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))} — ${L_('Seat plan')}</div>
+  html+=`<div class="page fill"><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))} — ${L_('Seat plan')}</div>
   <div class="pmeta"><span class="rbadge">${L_('Room')} ${esc(r.no)}</span><span>${date?L_('Date')+': '+esc(date):''}</span><span>${L_('Students')}: ${d.n} · ${L_('Benches')}: ${r.L+r.R}</span></div>
   <div class="front"><div class="side">${fl}</div><div style="flex:1"><div class="frame"><div class="board">${esc(fullTitle(m))}<small>${L_('Room')} ${esc(r.no)}</small></div></div><div class="tray"></div><div style="display:flex;justify-content:center;margin-top:6px">${dk}</div></div><div class="side">${fr}</div></div>
   <div class="hall2" style="--z:${z}"><div class="hall"><div class="side-h">${L_('LEFT')}</div><div></div><div class="side-h">${L_('RIGHT')}</div></div><div class="hall"><div class="colb">${Lh}</div><div class="aisle">${M().order==='zz'?'<span>Z</span><span>Z</span><span>Z</span>':'<span>↓</span><span>↓</span><span>U</span><span>↑</span><span>↑</span>'}</div><div class="colb">${Rh}</div></div></div>
