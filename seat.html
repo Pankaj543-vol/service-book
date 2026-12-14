@@ -296,6 +296,12 @@ const TAGS='ABCDEFGHIJKLMNOPQRST';
 const TEN={};
 const TBN={'Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'তোমাদের রুম খুঁজে নাও','FIND YOUR BENCH':'তোমাদের বেঞ্চ খুঁজে নাও','ROOM':'রুম','INVIGILATION DUTY LIST':'পরিদর্শক ডিউটি তালিকা','Subject':'বিষয়','Day':'দিন','Teacher':'শিক্ষক','Name':'নাম','Signature':'সই','Centre Secretary':'কেন্দ্র সচিব','Duty summary':'ডিউটির সারাংশ','Room seating list':'রুমের আসন তালিকা','Remarks':'মন্তব্য','Benches used':'ব্যবহৃত বেঞ্চ','Per bench':'প্রতি বেঞ্চে','Page':'পাতা','Total in this room':'এই রুমে মোট'};
 const USES=[['share','Use'],['full','Fill full'],['empty','Keep empty']];
+/* empty benches go to the back of the room: filled benches keep their U / zigzag order but move to the front rows */
+function compactRoom(r,mode){if(!r||!r.grid)return;const L=r.L,R=r.R,ord=benchOrder(L,R,mode);
+ const full=ord.filter(([c,i])=>r.grid[c][i].some(Boolean)).map(([c,i])=>r.grid[c][i]);if(!full.length)return;
+ const front=[];for(let i=0;i<Math.max(L,R)&&front.length<full.length;i++){if(i<L&&front.length<full.length)front.push(0+','+i);if(i<R&&front.length<full.length)front.push(1+','+i);}
+ const path=ord.filter(([c,i])=>front.includes(c+','+i)),P=r.grid[0].concat(r.grid[1]).reduce((a,b)=>Math.max(a,b.length),0);
+ ord.forEach(([c,i])=>{r.grid[c][i]=Array(P).fill(0);});path.forEach(([c,i],k)=>{r.grid[c][i]=full[k];});}
 function benchOrder(L,R,mode){const o=[];
  if(mode==='zz'){for(let i=0;i<Math.max(L,R);i++){const a=i<L?[0,i]:null,b=i<R?[1,i]:null;(i%2?[b,a]:[a,b]).forEach(x=>{if(x)o.push(x)});}}
  else{for(let i=0;i<L;i++)o.push([0,i]);for(let i=R-1;i>=0;i--)o.push([1,i]);}
@@ -534,7 +540,7 @@ $('make').onclick=()=>{
  else{res=seatMd(G,rooms,false);
   if(res.rest>0&&m.pairMode==='never'){const pc=pairCalc();msg.innerHTML=`<div class="warn" style="background:#fde2e2;border-color:#c00"><b>প্ল্যান বানানো হয়নি।</b> "কাউকে পাশাপাশি নয়" নিয়মে ${res.rest} জনের জায়গা হচ্ছে না। এই নিয়মে মোট ${pc.need2}টা বেঞ্চ লাগবে, আছে ${pc.B}টা, অর্থাৎ <b>আরও ${Math.max(1,pc.need2-pc.B)}টা বেঞ্চ</b> দরকার। ঘর যোগ করুন, অথবা ওপরে "সবাইকে বসাও" পথটা বাছুন।</div>`;return;}
   if(res.rest>0){res=seatMd(G,rooms,true);relaxed=true;}}
- PAIRMSG=[];m.plan={made:new Date().toLocaleString('en-GB'),groups:G.map(g=>({label:g.label,full:g.full,sk:g.sk,sx:g.sx})),rooms:res.rooms};
+ if(!sc)res.rooms.forEach(r=>compactRoom(r,m.order));PAIRMSG=[];m.plan={made:new Date().toLocaleString('en-GB'),groups:G.map(g=>({label:g.label,full:g.full,sk:g.sk,sx:g.sx})),rooms:res.rooms};
  m.sel=-1;save();
  let t=`Students: ${total} · Seats: ${seats} · Empty seats: ${Math.max(0,seats-total)}.`;
  if(res.rest>0)msg.innerHTML=`<div class="warn">${t} আরও ${res.rest} জনের জায়গা নেই — ঘর বা বেঞ্চ বাড়ান।</div>`;
@@ -682,8 +688,11 @@ async function makePdf(){
   const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
   for(let i=0;i<pages.length;i++){
    box.innerHTML='';box.appendChild(pages[i].cloneNode(true));
+   {const pe=box.firstChild,ratio=281/194;let w=760;pe.style.width=w+'px';
+    if(pe.classList.contains('fill')&&pe.offsetHeight/w<ratio*0.92){let lo=380,hi=760;for(let t=0;t<9;t++){const mid=(lo+hi)/2;pe.style.width=mid+'px';if(pe.offsetHeight/mid>ratio)lo=mid;else hi=mid;}
+     pe.style.width=hi+'px';}}
    const cv=await html2canvas(box.firstChild,{scale:4,backgroundColor:'#ffffff',logging:false});
-   if(S.bw){const cx=cv.getContext('2d'),im=cx.getImageData(0,0,cv.width,cv.height),d=im.data;
+   {const cx=cv.getContext('2d'),im=cx.getImageData(0,0,cv.width,cv.height),d=im.data;
     for(let k=0;k<d.length;k+=4){let g=0.3*d[k]+0.59*d[k+1]+0.11*d[k+2];g=g<90?0:g>235?255:(g-90)*255/145;d[k]=d[k+1]=d[k+2]=g;}cx.putImageData(im,0,0);}
    const W=194,H=281;let w=W,h=cv.height*W/cv.width;if(h>H){h=H;w=cv.width*H/cv.height;}
    if(i)pdf.addPage();
@@ -815,17 +824,18 @@ function render(){
  // class-wise / school-wise summary
  let sum='';G.filter(g=>g.on).forEach(g=>{const rs=data.filter(d=>d.per[g.i].rolls.length).map(d=>`${L_('Room')} ${esc(d.r.no)}: ${rr(d.per[g.i].rolls)}`);
   const t=data.reduce((s,d)=>s+d.per[g.i].rolls.length,0);sum+=`<tr><td>${sc?esc(g.label):esc(g.full)+' ('+esc(g.label)+')'}</td><td>${rs.join('<br>')}</td><td class="n">${t}</td></tr>`;});
- let html=`<div class="page">${head(L_('Master roll'),`<span>${date?L_('Date')+': '+esc(date):''}</span><span>${sc?L_('Classes')+': '+dayClasses:''}</span><span>${L_('Total')}: ${grand}</span>`)}
+ let html=`<div class="page fill">${head(L_('Master roll'),`<span>${date?L_('Date')+': '+esc(date):''}</span><span>${sc?L_('Classes')+': '+dayClasses:''}</span><span>${L_('Total')}: ${grand}</span>`)}
  <table class="mr"><thead><tr><th>${L_('Room')}</th><th>${sc?L_('Class'):L_('School')}</th><th>${L_('Roll no.')}</th><th class="n">${L_('Total')}</th><th>${L_('Bench no.')}</th></tr></thead><tbody>${rows}</tbody></table>
  <table class="mr"><thead><tr><th>${sc?L_('Class'):L_('School')}</th><th>${L_('Room and roll no.')}</th><th class="n">${L_('Total')}</th></tr></thead><tbody>${sum}</tbody></table>
  <div class="sign"><span>${L_('Prepared by')}: ____________</span><span>${L_('Head of Institution')}: ____________</span></div></div>`;
  // bench-wise list
- let bw='';data.forEach(d=>{if(!d.n)return;const r=d.r;let tr='';
+ const bwl=[];data.forEach(d=>{if(!d.n)return;const r=d.r;let tr='',nr=0;
   const order=[];for(let i=0;i<r.L;i++)order.push([0,i]);for(let i=0;i<r.R;i++)order.push([1,i]);
   order.forEach(([c,row])=>{const b=r.grid[c][row];const cells=b.map(s=>s&&G[s[0]].on?`<b>${esc(sc?G[s[0]].label:G[s[0]].full)}</b> ${esc(s[1])}`:'—');if(cells.every(x=>x==='—'))return;
-   tr+=`<tr><td class="n">${bno(r,c,row)}</td>${cells.map(x=>`<td>${x}</td>`).join('')}</tr>`;});
-  bw+=`<div><h3>${L_('Room')} ${esc(r.no)} (${d.n})</h3><table class="mr"><thead><tr><th>${L_('Bench')}</th>${Array.from({length:r.P},(_,k)=>`<th>${L_('Seat')} ${k+1}</th>`).join('')}</tr></thead><tbody>${tr}</tbody></table></div>`;});
- html+=`<div class="page">${head(L_('Bench-wise master roll'),`<span>${date?L_('Date')+': '+esc(date):''}</span><span>${L_('Total')}: ${grand}</span>`)}<div class="bw">${bw}</div></div>`;
+   nr++;tr+=`<tr><td class="n">${bno(r,c,row)}</td>${cells.map(x=>`<td>${x}</td>`).join('')}</tr>`;});
+  bwl.push([nr+3,`<div><h3>${L_('Room')} ${esc(r.no)} (${d.n})</h3><table class="mr"><thead><tr><th>${L_('Bench')}</th>${Array.from({length:r.P},(_,k)=>`<th>${L_('Seat')} ${k+1}</th>`).join('')}</tr></thead><tbody>${tr}</tbody></table></div>`]);});
+ {const pgs=[];let cur=[],used=0;bwl.forEach(([n,h])=>{if(cur.length&&used+n>92){pgs.push(cur);cur=[];used=0;}cur.push(h);used+=n;});if(cur.length)pgs.push(cur);
+  pgs.forEach(c=>{html+=`<div class="page fill">${head(L_('Bench-wise master roll'),`<span>${date?L_('Date')+': '+esc(date):''}</span><span>${L_('Total')}: ${grand}</span>`)}<div class="bw">${c.join('')}</div></div>`;});}
  // room pictures
  data.forEach((d,ri)=>{if(!d.n)return;const r=d.r;
   const room=(r.id&&m.rooms.find(x=>x.id===r.id))||m.rooms.find(x=>String(x.no)===String(r.no))||{};const ds=doorsOf(room),has=x=>ds.includes(x),DB=doorBenches(room),_w=[['lf',1],['lm',Math.ceil(r.L/2)],['lb',r.L],['rf',r.L+1],['rm',r.L+Math.ceil(r.R/2)],['rb',r.L+r.R]].forEach(([k,n])=>{if(has(k)&&n>0)DB.add(n);}),anyL=[...DB].some(n=>n>=1&&n<=r.L),anyR=[...DB].some(n=>n>r.L&&n<=r.L+r.R);
