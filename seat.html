@@ -71,9 +71,15 @@ table.ed th{background:var(--soft)}
 .mbn{display:none}
 .bs-3d .mbn{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;min-width:26px;padding:0 3px;background:#000;color:#fff;font-weight:800;font-size:17px;line-height:1;border-radius:3px}
 .bs-3d .mbn small{font-size:8px;font-weight:700}
-.bs-3d .bench{background:#fff;border:2px solid #000;border-radius:0;margin:11px 11px 16px 0;box-shadow:0 9px 0 -1px #9a9a9a,0 9px 0 1px #000}
-.bs-3d .bench:before{left:4px;right:-11px;top:-11px;bottom:auto;height:9px;background:#dcdcdc;border:1.5px solid #000;border-radius:0;transform:skewX(-45deg);transform-origin:bottom left}
-.bs-3d .bench:after{left:auto;right:-12px;top:-6px;bottom:-1px;width:10px;height:auto;background:#b4b4b4;border:1.5px solid #000;transform:skewY(-45deg);transform-origin:top left}
+.t3,.s3,.p3{display:none}
+.bs-3d .bench{background:#fff;border:2px solid #000;border-radius:0;margin:17px 19px 34px 0;box-shadow:none}
+.bs-3d .t3{display:block;position:absolute;left:-2px;right:-19px;top:-17px;height:17px;background:#000;clip-path:polygon(17px 0,100% 0,calc(100% - 17px) 100%,0 100%)}
+.bs-3d .t3:before{content:'';position:absolute;inset:0;background:#dedede;clip-path:polygon(20px 2px,calc(100% - 4px) 2px,calc(100% - 18px) 100%,3px 100%)}
+.bs-3d .s3{display:block;position:absolute;right:-19px;top:-17px;bottom:-2px;width:17px;background:#000;clip-path:polygon(0 17px,100% 0,100% calc(100% - 17px),0 100%)}
+.bs-3d .s3:before{content:'';position:absolute;inset:0;background:#b0b0b0;clip-path:polygon(0 19px,calc(100% - 2px) 3px,calc(100% - 2px) calc(100% - 18px),0 calc(100% - 3px))}
+.bs-3d .bench:before{left:-2px;right:-14px;top:auto;bottom:-14px;height:11px;background:#8c8c8c;border:none;border-radius:0;transform:none;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.bs-3d .bench:after{left:-2px;right:10px;top:auto;bottom:-22px;height:8px;width:auto;background:#555;border:1.5px solid #000;transform:none}
+.bs-3d .p3{display:block;position:absolute;left:5px;right:18px;bottom:-34px;height:12px;border-left:5px solid #000;border-right:5px solid #000}
 .bs-3d .seat{box-shadow:none;border:1px solid #000;border-top-width:1px}
 .bs-3d .bw2 .bn{display:none}
 /* bench design: line */
@@ -720,7 +726,7 @@ $('vPlan').onclick=()=>{S.view='plan';save();render();};$('vSlip').onclick=()=>{
 $('pr2').onclick=()=>{try{window.print()}catch(e){}};
 const STYLES=[['wood','1. Wooden'],['line','2. Black line'],['solid','3. Dark seat'],['simple','4. Simple box'],['3d','5. 3D bench']];
 function applyStyle(){const st=S.bench||'wood';$('out').className=(EDIT?'editing ':'')+'bs-'+st+(S.bw?' bw-prev':'');
- const card=(sc)=>`<div class="bw2"><span class="bn"><small>Bench</small>1</span><div class="bench"><span class="seat" style="border-top-color:#06305a"><small>${sc?'V-A':'Bandipur HS'}</small>12</span><span class="mbn"><small>Bench</small>1</span><span class="seat e">—</span></div></div>`;
+ const card=(sc)=>`<div class="bw2"><span class="bn"><small>Bench</small>1</span><div class="bench"><i class="t3"></i><i class="s3"></i><i class="p3"></i><span class="seat" style="border-top-color:#06305a"><small>${sc?'V-A':'Bandipur HS'}</small>12</span><span class="mbn"><small>Bench</small>1</span><span class="seat e">—</span></div></div>`;
  $('dPrev').innerHTML=STYLES.map(([v,t])=>`<label class="${st===v?'on':''} bs-${v} bw-prev"><input type="radio" name="bst" value="${v}" ${st===v?'checked':''} style="width:auto"> <b>${t}</b><div style="margin-top:6px;padding-bottom:22px">${card(isSc())}</div></label>`).join('');
  $('bwChk').checked=!!S.bw;}
 $('dPrev').addEventListener('change',e=>{if(e.target.name==='bst'){S.bench=e.target.value;save();applyStyle();}});
@@ -850,7 +856,7 @@ function render(){
   const room=(r.id&&m.rooms.find(x=>x.id===r.id))||m.rooms.find(x=>String(x.no)===String(r.no))||{};const ds=doorsOf(room),has=x=>ds.includes(x),DB=doorBenches(room),_w=[['lf',1],['lm',Math.ceil(r.L/2)],['lb',r.L],['rf',r.L+1],['rm',r.L+Math.ceil(r.R/2)],['rb',r.L+r.R]].forEach(([k,n])=>{if(has(k)&&n>0)DB.add(n);}),anyL=[...DB].some(n=>n>=1&&n<=r.L),anyR=[...DB].some(n=>n>r.L&&n<=r.L+r.R);
   const ds2=`<span>${DOORSVG}</span>${L_('Door')}`,slot=(c,n)=>(c?anyR:anyL)?`<span class="dslot">${n&&DB.has(n)?ds2:''}</span>`:'';
   const bench=(c,row)=>{const b=r.grid[c][row];
-   return `<div class="bw2 ${c?'r':''}">${slot(c,bno(r,c,row))}<span class="bn"><small>${L_('Bench')}</small>${bno(r,c,row)}</span><div class="bench">${!EDIT&&b.every(x=>!x||!G[x[0]].on)?`<span class="seat e eb">${L_('EMPTY BENCH')}</span><span class="mbn"><small>${L_('Bench')}</small>${bno(r,c,row)}</span>`:b.map((s,k)=>{const pos=`data-pos="${ri},${c},${row},${k}"`,pk=PICK===`${ri},${c},${row},${k}`?' pick':'';if(!s||!G[s[0]].on)return `<span class="seat e${pk}" ${pos}>${L_('Empty')}</span>`;const g=G[s[0]];return `<span class="seat${pk}" ${pos} style="border-top-color:${g.col[1]}"><small style="color:${g.col[1]}">${esc(sc?g.label:g.full)}</small>${rollHtml(s[1])}</span>`}).map((h,k,a)=>k===Math.ceil(a.length/2)-1?h+`<span class="mbn"><small>${L_('Bench')}</small>${bno(r,c,row)}</span>`:h).join('')}</div></div>`;};
+   return `<div class="bw2 ${c?'r':''}">${slot(c,bno(r,c,row))}<span class="bn"><small>${L_('Bench')}</small>${bno(r,c,row)}</span><div class="bench"><i class="t3"></i><i class="s3"></i><i class="p3"></i>${!EDIT&&b.every(x=>!x||!G[x[0]].on)?`<span class="seat e eb">${L_('EMPTY BENCH')}</span><span class="mbn"><small>${L_('Bench')}</small>${bno(r,c,row)}</span>`:b.map((s,k)=>{const pos=`data-pos="${ri},${c},${row},${k}"`,pk=PICK===`${ri},${c},${row},${k}`?' pick':'';if(!s||!G[s[0]].on)return `<span class="seat e${pk}" ${pos}>${L_('Empty')}</span>`;const g=G[s[0]];return `<span class="seat${pk}" ${pos} style="border-top-color:${g.col[1]}"><small style="color:${g.col[1]}">${esc(sc?g.label:g.full)}</small>${rollHtml(s[1])}</span>`}).map((h,k,a)=>k===Math.ceil(a.length/2)-1?h+`<span class="mbn"><small>${L_('Bench')}</small>${bno(r,c,row)}</span>`:h).join('')}</div></div>`;};
   const blank=c=>`<div class="bw2 nob">${slot(c,0)}<span class="bn">-</span><div class="bench"><span class="seat">-</span></div></div>`;
   let Lh='',Rh='';for(let i=0;i<Math.max(r.L,r.R);i++){Lh+=i<r.L?bench(0,i):blank(0);Rh+=i<r.R?bench(1,i):blank(1);}
   const rowsN=Math.max(r.L,r.R),z=(Math.min(.9,.9*10/Math.max(rowsN,1))*((has('bl')||has('bc')||has('br'))?.92:1)).toFixed(3);
