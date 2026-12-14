@@ -56,6 +56,9 @@ table.ed th{background:var(--soft)}
 .dslot{flex:none;width:30px;display:flex;flex-direction:column;align-items:center;font-size:9px;font-weight:700;line-height:1}
 .dslot svg{width:20px;height:26px}
 .side-h{text-align:center;font-weight:800;font-size:14px;letter-spacing:2px;margin-bottom:4px}
+.side-h small{display:block;font-size:11px;letter-spacing:0;font-weight:700}
+.lrnote{display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid #000;padding:4px 10px;margin:6px 0 4px;font-weight:800;font-size:13px;color:#000;background:#fff}
+.lrnote svg{flex:none}
 .wall{display:flex;align-items:center;justify-content:center}
 .back{display:flex;margin-top:2px;justify-content:space-between;margin-top:8px;min-height:10px}
 .rbadge{border:2px solid #111;border-radius:6px;padding:1px 12px;font-size:17px}
@@ -228,7 +231,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <div class="card">
 <h2><span class="no">2</span>Rooms and doors</h2>
 <p class="hint">ঘরের নম্বর, বাঁদিকে কটা বেঞ্চ, ডানদিকে কটা বেঞ্চ। এই ক্রমে ঘর ভাগ হবে।</p>
-<table class="ed"><thead><tr><th>Room No.</th><th>Left benches</th><th>Right benches</th><th>Use</th><th>Door</th><th>Benches</th><th></th></tr></thead><tbody id="roomBody"></tbody></table>
+<table class="ed"><thead><tr><th>Room No.</th><th>Left benches<br><small>(student's left)</small></th><th>Right benches<br><small>(student's right)</small></th><th>Use</th><th>Door</th><th>Benches</th><th></th></tr></thead><tbody id="roomBody"></tbody></table>
 <div class="row"><button id="addRoom">+ Add room</button><b id="roomTotal"></b></div>
 <div class="row"><label style="flex:0 1 260px">Seating order <select id="ordSel" style="font-size:16px;padding:7px;width:100%"><option value="u">U shape (left down, right up)</option><option value="zz">Zigzag (row by row)</option></select></label></div>
 <p class="hint" style="margin:0">Use = ছাত্র ভাগ করে বসবে · Fill full = সব বেঞ্চ ভরবে · Keep empty = এই ঘরে কেউ বসবে না</p>
@@ -317,8 +320,8 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 const KEY='seatplan_v2';
 const COL=[['#cfe3f8','#06305a'],['#fddcaa','#4a2a00'],['#cdeec3','#123d08'],['#f6cddd','#55102c'],['#ddd6f6','#251a5e'],['#c9ede8','#073f39'],['#f5d0c4','#521a08'],['#e3e3e3','#1a1a1a'],['#f3efb0','#3d3800'],['#d8e7c4','#2a3f10']];
 const TAGS='ABCDEFGHIJKLMNOPQRST';
-const TEN={};
-const TBN={'ABSENT MASTER':'অনুপস্থিতির মাস্টার','ATTENDANCE REPORT':'উপস্থিতির হিসেব','Present':'উপস্থিত','Absent':'অনুপস্থিত','Absent roll no.':'অনুপস্থিত রোল','Days absent':'কতদিন অনুপস্থিত','School-wise list':'স্কুল অনুযায়ী তালিকা','Class-wise list':'ক্লাস অনুযায়ী তালিকা','Students':'ছাত্র সংখ্যা','Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'তোমাদের রুম খুঁজে নাও','FIND YOUR BENCH':'তোমাদের বেঞ্চ খুঁজে নাও','ROOM':'রুম','INVIGILATION DUTY LIST':'পরিদর্শক ডিউটি তালিকা','Subject':'বিষয়','Day':'দিন','Teacher':'শিক্ষক','Name':'নাম','Signature':'সই','Centre Secretary':'কেন্দ্র সচিব','Duty summary':'ডিউটির সারাংশ','Room seating list':'রুমের আসন তালিকা','Remarks':'মন্তব্য','Benches used':'ব্যবহৃত বেঞ্চ','Per bench':'প্রতি বেঞ্চে','Page':'পাতা','Total in this room':'এই রুমে মোট'};
+const TEN={'LRNOTE':"LEFT / RIGHT = the student's left hand / right hand when sitting facing the board (not the teacher's)",'LSUB':"student's left",'RSUB':"student's right"};
+const TBN={'LRNOTE':'LEFT / RIGHT = বোর্ডের দিকে মুখ করে বসা ছাত্রের বাঁ হাত / ডান হাত (শিক্ষকের নয়)','LSUB':'ছাত্রের বাঁদিক','RSUB':'ছাত্রের ডানদিক','ABSENT MASTER':'অনুপস্থিতির মাস্টার','ATTENDANCE REPORT':'উপস্থিতির হিসেব','Present':'উপস্থিত','Absent':'অনুপস্থিত','Absent roll no.':'অনুপস্থিত রোল','Days absent':'কতদিন অনুপস্থিত','School-wise list':'স্কুল অনুযায়ী তালিকা','Class-wise list':'ক্লাস অনুযায়ী তালিকা','Students':'ছাত্র সংখ্যা','Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'তোমাদের রুম খুঁজে নাও','FIND YOUR BENCH':'তোমাদের বেঞ্চ খুঁজে নাও','ROOM':'রুম','INVIGILATION DUTY LIST':'পরিদর্শক ডিউটি তালিকা','Subject':'বিষয়','Day':'দিন','Teacher':'শিক্ষক','Name':'নাম','Signature':'সই','Centre Secretary':'কেন্দ্র সচিব','Duty summary':'ডিউটির সারাংশ','Room seating list':'রুমের আসন তালিকা','Remarks':'মন্তব্য','Benches used':'ব্যবহৃত বেঞ্চ','Per bench':'প্রতি বেঞ্চে','Page':'পাতা','Total in this room':'এই রুমে মোট'};
 const USES=[['share','Use'],['full','Fill full'],['empty','Keep empty']];
 /* empty benches go to the back of the room: filled benches keep their U / zigzag order but move to the front rows */
 function compactRoom(r,mode){if(!r||!r.grid)return;const L=r.L,R=r.R,ord=benchOrder(L,R,mode);
@@ -815,7 +818,7 @@ function render(){
    <div class="dkHead"><span class="dkRoom">${L_('Room')} ${esc(r.no)}</span><span>${L_('Room seating list')}</span></div>
    <div class="dkSum"><span>${L_('Students')}: <b>${d.n}</b></span><span>${L_('Benches used')}: <b>${usedB}</b> / ${r.L+r.R}</span><span>${L_('Per bench')}: <b>${P}</b></span></div>
    <table class="dkS"><thead><tr><th>${sc?L_('Class'):L_('School')}</th><th>${L_('Roll no.')}</th><th class="c">${L_('Total')}</th></tr></thead><tbody>${used.map(g=>`<tr><td>${esc(sc?g.label:g.full)}</td><td>${rr(d.per[g.i].rolls)}</td><td class="c">${d.per[g.i].rolls.length}</td></tr>`).join('')}</tbody></table>
-   <div class="dkGrid">${side(0,r.L,L_('LEFT'))}${side(1,r.R,L_('RIGHT'))}</div></div>`;});
+   <div class="dkGrid">${side(0,r.L,'◀ '+L_('LEFT')+' ('+L_('LSUB')+')')}${side(1,r.R,L_('RIGHT')+' ▶ ('+L_('RSUB')+')')}</div></div>`;});
   out.innerHTML=h;$('outBar').style.display='';applyStyle();return;}
  if(S.view==='sticker'){
   const st=[];p.rooms.forEach(r=>{for(let i=0;i<r.L;i++)st.push([r,0,i]);for(let i=0;i<r.R;i++)st.push([r,1,i]);});
@@ -913,7 +916,8 @@ function render(){
   html+=`<div class="page fill"><div class="ph">${schHead()}<br>${esc(fullTitle(m))} — ${L_('Seat plan')}</div>
   <div class="pmeta"><span class="rbadge">${L_('Room')} ${esc(r.no)}</span><span>${date?L_('Date')+': '+esc(date):''}</span><span>${L_('Students')}: ${d.n} · ${L_('Benches')}: ${r.L+r.R}</span></div>
   <div class="front"><div class="side">${fl}</div><div style="flex:1"><div class="frame"><div class="board">${esc(fullTitle(m))}<small>${L_('Room')} ${esc(r.no)}</small></div></div><div class="tray"></div><div style="display:flex;justify-content:center;margin-top:6px">${dk}</div></div><div class="side">${fr}</div></div>
-  <div class="hall2" style="--z:${z}"><div class="hall"><div class="side-h">${L_('LEFT')}</div><div></div><div class="side-h">${L_('RIGHT')}</div></div><div class="hall"><div class="colb">${Lh}</div><div class="aisle">${M().order==='zz'?'<span>Z</span><span>Z</span><span>Z</span>':'<span>↓</span><span>↓</span><span>U</span><span>↑</span><span>↑</span>'}</div><div class="colb">${Rh}</div></div></div>
+  <div class="lrnote"><svg width="64" height="34" viewBox="0 0 64 34" aria-hidden="true"><line x1="32" y1="2" x2="32" y2="9" stroke="#000" stroke-width="1.5"/><polygon points="29,6 35,6 32,0" fill="#000"/><circle cx="32" cy="14" r="4.5" fill="#fff" stroke="#000" stroke-width="1.5"/><rect x="24" y="19" width="16" height="13" rx="3" fill="#fff" stroke="#000" stroke-width="1.5"/><line x1="23" y1="24" x2="8" y2="24" stroke="#000" stroke-width="1.5"/><polygon points="10,21 10,27 4,24" fill="#000"/><line x1="41" y1="24" x2="56" y2="24" stroke="#000" stroke-width="1.5"/><polygon points="54,21 54,27 60,24" fill="#000"/><text x="5" y="17" font-size="9" font-weight="700" fill="#000">L</text><text x="53" y="17" font-size="9" font-weight="700" fill="#000">R</text></svg><span>${L_('LRNOTE')}</span></div>
+  <div class="hall2" style="--z:${z}"><div class="hall"><div class="side-h">◀ ${L_('LEFT')}<small>${L_('LSUB')}</small></div><div></div><div class="side-h">${L_('RIGHT')} ▶<small>${L_('RSUB')}</small></div></div><div class="hall"><div class="colb">${Lh}</div><div class="aisle">${M().order==='zz'?'<span>Z</span><span>Z</span><span>Z</span>':'<span>↓</span><span>↓</span><span>U</span><span>↑</span><span>↑</span>'}</div><div class="colb">${Rh}</div></div></div>
   <div class="back"><span>${has('bl')?dr:''}</span><span>${has('bc')?dr:''}</span><span>${has('br')?dr:''}</span></div>
   <div class="leg" data-t="${L_('In this room:')}">${inRoom.map(g=>`<span><i style="background:${g.col[1]}"></i>${sc?esc(g.label):esc(g.full)}: ${rr(d.per[g.i].rolls)} (${d.per[g.i].rolls.length})</span>`).join('')}</div></div>`;});
  out.innerHTML=html;$('outBar').style.display='';
