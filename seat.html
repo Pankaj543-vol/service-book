@@ -222,6 +222,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <div class="card">
 <h2><span class="no">1</span>Exam details</h2>
 <div class="row"><label style="flex:1 1 240px">School name <input id="schoolName"></label><label style="flex:1 1 240px">Exam name <input id="title"></label><label style="flex:0 1 120px">Year <input id="year" type="number" min="2000" max="2100"></label></div>
+<div class="row" style="margin-top:10px;align-items:center"><button id="clearAll" style="background:#fff;color:#b00000;border:2px solid #b00000;font-weight:700">Clear all data</button><span class="hint" id="clearHint" style="flex:1 1 260px;margin:0"></span></div>
 </div>
 <div class="card">
 <h2><span class="no">2</span>Rooms and doors</h2>
@@ -872,7 +873,7 @@ function render(){
  out.innerHTML=html;$('outBar').style.display='';
 }
 
-function setMode(x){S.mode=x;save();setTimeout(applyLock,0);setTimeout(drawDuty,0);$('routineCard').style.display=x==='sc'?'':'none';if(x==='sc')drawRoutine();$('mSc').classList.toggle('sel',x==='sc');$('mMd').classList.toggle('sel',x==='md');
+function setMode(x){S.mode=x;save();setTimeout(drawClearHint,0);setTimeout(applyLock,0);setTimeout(drawDuty,0);$('routineCard').style.display=x==='sc'?'':'none';if(x==='sc')drawRoutine();$('mSc').classList.toggle('sel',x==='sc');$('mMd').classList.toggle('sel',x==='md');
  {const m=M();if(!m.year){const d=new Date();m.year=String(d.getFullYear()+(S.mode==='md'&&d.getMonth()>=5?1:0));save();}$('year').value=m.year;}$('title').value=M().title||'';$('msg').innerHTML='';drawRooms();drawGroups();drawDay();render();}
 async function hashPw(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('seat:'+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){let h=0;for(const c of 'seat:'+t)h=(h*31+c.charCodeAt(0))|0;return 'f'+h;}}
 const isUnlocked=()=>{try{return sessionStorage.getItem('mdUnlock')==='1'}catch(e){return false}};
@@ -920,6 +921,13 @@ $('dDayBar').addEventListener('click',e=>{const m=S.md,b=e.target;if(b.dataset.d
  if(b.id==='dDel'){let ok=true;try{ok=confirm('এই দিনের ডিউটি মুছে দেবেন?')}catch(x){}if(ok){m.duty.days.splice(m.duty.sel,1);m.duty.sel=m.duty.days.length-1;save();drawDuty();render();}}});
 $('dEdit').addEventListener('change',e=>{const t=e.target;if(!t.dataset.rid)return;const m=S.md,dy=m.duty.days[m.duty.sel],{all}=dutyParse();
  const a=dy.t[t.dataset.rid]||(dy.t[t.dataset.rid]=[]);a[+t.dataset.k]=t.value===''?null:all[+t.value];save();drawDuty();render();});
+/* clear all data of the open section */
+function freshPart(x){return x==='sc'?{title:'Summative Examination',rooms:[{id:newId(),no:'1',left:9,right:10,per:4}],groups:secs.map(n=>({name:n,from:'1',to:''})),plan:null,day:{}}
+ :{title:'Madhyamik Examination',rooms:[{id:newId(),no:'1',left:9,right:10,per:2}],groups:[{name:'',from:'',to:''},{name:'',from:'',to:''}],plan:null};}
+function drawClearHint(){const h=$('clearHint');if(h)h.textContent=S.mode==='sc'?'শুধু ক্লাস V–X অংশের সব তথ্য মুছবে (রুম, ক্লাস, রোল, রুটিন, প্ল্যান)। মাধ্যমিক অংশ আর স্কুলের নাম থেকে যাবে।':'শুধু মাধ্যমিক অংশের সব তথ্য মুছবে (রুম, স্কুল, রোল, বাঁধা রোল, প্ল্যান, ডিউটি)। ক্লাস V–X অংশ, স্কুলের নাম আর পাসওয়ার্ড থেকে যাবে।';}
+$('clearAll').onclick=()=>{if(mdLocked())return;const nm=S.mode==='sc'?'ক্লাস V–X':'মাধ্যমিক';
+ let ok=false;try{ok=confirm(nm+' অংশের সব তথ্য মুছে যাবে: রুম, রোল নম্বর, প্ল্যান, সব কিছু। মুছবেন?')&&confirm('সত্যিই মুছবেন? মুছলে আর ফেরত পাওয়া যাবে না।');}catch(e){}
+ if(!ok)return;const pw=S.md&&S.md.pw,fresh=freshPart(S.mode);if(S.mode==='md'&&pw)fresh.pw=pw;S[S.mode]=fresh;if(S.mode==='sc')S.view='plan';save();location.reload();};
 $('mSc').onclick=()=>setMode('sc');$('mMd').onclick=()=>setMode('md');
 $('schoolName').value=S.school;
 setMode(S.mode||'sc');applyStyle();
