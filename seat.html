@@ -301,7 +301,7 @@ table.mr tr.tot td{background:#f0f0f0;font-weight:700}
 <p class="hint" id="editHint" style="display:none;margin:6px 0 0;color:#a00;font-weight:700">হাতে বদলানো চালু: প্রথমে একটা সিটে টিপুন (লাল দাগ হবে), তারপর অন্য সিটে টিপুন, দুজনের জায়গা অদলবদল হবে। ফাঁকা সিটে টিপলে ছাত্র সেখানে সরে যাবে। শেষ হলে আবার বোতামটা টিপুন।</p>
 </div>
 </div>
-<div class="outbar noprint" id="outBar" style="display:none"><button id="vPlan">Seat plan and master roll</button><button id="vSlip">Roll slips for benches</button><button id="vGate">Gate notice (find your room)</button><button id="vBench">Find your bench</button><button id="vDoor">Door poster</button><button id="vStk">Bench stickers</button><button id="vDuty">Invigilation duty list</button><button id="vDesk">Room seating list (teacher's desk)</button><span style="flex-basis:100%;height:0"></span><span style="align-self:center;font-weight:700">Print language:</span><button id="lEn">English</button><button id="lBn">বাংলা</button><span style="flex-basis:100%;height:0"></span><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
+<div class="outbar noprint" id="outBar" style="display:none"><button id="vPlan">Seat plan and master roll</button><button id="vSlip">Roll slips for benches</button><button id="vGate">Gate notice (find your room)</button><button id="vBench">Find your bench</button><button id="vSch">School-wise list</button><button id="vDoor">Door poster</button><button id="vStk">Bench stickers</button><button id="vDuty">Invigilation duty list</button><button id="vDesk">Room seating list (teacher's desk)</button><span style="flex-basis:100%;height:0"></span><span style="align-self:center;font-weight:700">Print language:</span><button id="lEn">English</button><button id="lBn">বাংলা</button><span style="flex-basis:100%;height:0"></span><button class="main" id="dlPdf">Download PDF</button><button id="pr2">Print</button><span id="dlMsg" style="align-self:center;font-weight:700"></span></div>
 <div id="out"></div>
 </main>
 <script>
@@ -310,7 +310,7 @@ const KEY='seatplan_v2';
 const COL=[['#cfe3f8','#06305a'],['#fddcaa','#4a2a00'],['#cdeec3','#123d08'],['#f6cddd','#55102c'],['#ddd6f6','#251a5e'],['#c9ede8','#073f39'],['#f5d0c4','#521a08'],['#e3e3e3','#1a1a1a'],['#f3efb0','#3d3800'],['#d8e7c4','#2a3f10']];
 const TAGS='ABCDEFGHIJKLMNOPQRST';
 const TEN={};
-const TBN={'Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'তোমাদের রুম খুঁজে নাও','FIND YOUR BENCH':'তোমাদের বেঞ্চ খুঁজে নাও','ROOM':'রুম','INVIGILATION DUTY LIST':'পরিদর্শক ডিউটি তালিকা','Subject':'বিষয়','Day':'দিন','Teacher':'শিক্ষক','Name':'নাম','Signature':'সই','Centre Secretary':'কেন্দ্র সচিব','Duty summary':'ডিউটির সারাংশ','Room seating list':'রুমের আসন তালিকা','Remarks':'মন্তব্য','Benches used':'ব্যবহৃত বেঞ্চ','Per bench':'প্রতি বেঞ্চে','Page':'পাতা','Total in this room':'এই রুমে মোট'};
+const TBN={'School-wise list':'স্কুল অনুযায়ী তালিকা','Class-wise list':'ক্লাস অনুযায়ী তালিকা','Students':'ছাত্র সংখ্যা','Room':'রুম','Bench':'বেঞ্চ','Left':'বাম','Right':'ডান','Seat':'আসন','(continued)':'(বাকি অংশ)','Total slips':'মোট স্লিপ','total':'মোট','Master roll':'মাস্টাররোল','Date':'তারিখ','Classes':'শ্রেণি','Total':'মোট','Class':'শ্রেণি','School':'বিদ্যালয়','Roll no.':'রোল নং','Bench no.':'বেঞ্চ নং','Room and roll no.':'রুম ও রোল নং','Prepared by':'প্রস্তুতকারী','Head of Institution':'প্রধান শিক্ষক','Bench-wise master roll':'বেঞ্চ অনুযায়ী মাস্টাররোল','Door':'দরজা','EMPTY BENCH':'খালি বেঞ্চ','Empty':'ফাঁকা','Guard desk':'গার্ড ডেস্ক','Seat plan':'আসন বিন্যাস','Students':'পরীক্ষার্থী','Benches':'বেঞ্চ','LEFT':'বাম দিক','RIGHT':'ডান দিক','In this room:':'এই রুমে:','FIND YOUR ROOM':'তোমাদের রুম খুঁজে নাও','FIND YOUR BENCH':'তোমাদের বেঞ্চ খুঁজে নাও','ROOM':'রুম','INVIGILATION DUTY LIST':'পরিদর্শক ডিউটি তালিকা','Subject':'বিষয়','Day':'দিন','Teacher':'শিক্ষক','Name':'নাম','Signature':'সই','Centre Secretary':'কেন্দ্র সচিব','Duty summary':'ডিউটির সারাংশ','Room seating list':'রুমের আসন তালিকা','Remarks':'মন্তব্য','Benches used':'ব্যবহৃত বেঞ্চ','Per bench':'প্রতি বেঞ্চে','Page':'পাতা','Total in this room':'এই রুমে মোট'};
 const USES=[['share','Use'],['full','Fill full'],['empty','Keep empty']];
 /* empty benches go to the back of the room: filled benches keep their U / zigzag order but move to the front rows */
 function compactRoom(r,mode){if(!r||!r.grid)return;const L=r.L,R=r.R,ord=benchOrder(L,R,mode);
@@ -722,7 +722,7 @@ async function makePdf(){
  }catch(e){msg.style.color='#c00';msg.textContent='PDF তৈরি হয়নি। Chrome দিয়ে খুলে আবার চেষ্টা করুন।';}
 }
 $('dlPdf').onclick=makePdf;
-$('vDuty').onclick=()=>{S.view='duty';save();render();};$('vDesk').onclick=()=>{S.view='desk';save();render();};$('vStk').onclick=()=>{S.view='sticker';save();render();};$('vDoor').onclick=()=>{S.view='door';save();render();};$('vBench').onclick=()=>{S.view='bench';save();render();};$('vGate').onclick=()=>{S.view='gate';save();render();};$('lEn').onclick=()=>{S.lang='en';save();render();};$('lBn').onclick=()=>{S.lang='bn';save();render();};
+$('vDuty').onclick=()=>{S.view='duty';save();render();};$('vDesk').onclick=()=>{S.view='desk';save();render();};$('vStk').onclick=()=>{S.view='sticker';save();render();};$('vDoor').onclick=()=>{S.view='door';save();render();};$('vBench').onclick=()=>{S.view='bench';save();render();};$('vSch').onclick=()=>{S.view='school';save();render();};$('vGate').onclick=()=>{S.view='gate';save();render();};$('lEn').onclick=()=>{S.lang='en';save();render();};$('lBn').onclick=()=>{S.lang='bn';save();render();};
 $('vPlan').onclick=()=>{S.view='plan';save();render();};$('vSlip').onclick=()=>{S.view='slips';save();render();};
 $('pr2').onclick=()=>{try{window.print()}catch(e){}};
 const STYLES=[['wood','1. Wooden'],['line','2. Black line'],['solid','3. Dark seat'],['simple','4. Simple box'],['3d','5. 3D bench']];
@@ -757,7 +757,7 @@ function render(){
  const grand=data.reduce((s,d)=>s+d.n,0);
  if(!grand){out.innerHTML='<div class="warn noprint">এই দিনে কোনো ক্লাস বাছা হয়নি।</div>';return;}
  const dayClasses=G.filter(g=>g.on).map(g=>esc(g.label)).join(', ');
- $('vPlan').classList.toggle('sel',S.view!=='slips'&&S.view!=='gate'&&S.view!=='bench'&&S.view!=='door'&&S.view!=='sticker'&&S.view!=='desk'&&S.view!=='duty');$('vGate').classList.toggle('sel',S.view==='gate');$('vBench').classList.toggle('sel',S.view==='bench');$('vDoor').classList.toggle('sel',S.view==='door');$('vStk').classList.toggle('sel',S.view==='sticker');$('vDesk').classList.toggle('sel',S.view==='desk');$('vDuty').classList.toggle('sel',S.view==='duty');$('vDuty').style.display=isSc()?'none':'';$('lEn').classList.toggle('sel',S.lang!=='bn');$('lBn').classList.toggle('sel',S.lang==='bn');$('vSlip').classList.toggle('sel',S.view==='slips');
+ $('vSch').classList.toggle('sel',S.view==='school');$('vSch').textContent=sc?'Class-wise list':'School-wise list';$('vPlan').classList.toggle('sel',S.view!=='school'&&S.view!=='slips'&&S.view!=='gate'&&S.view!=='bench'&&S.view!=='door'&&S.view!=='sticker'&&S.view!=='desk'&&S.view!=='duty');$('vGate').classList.toggle('sel',S.view==='gate');$('vBench').classList.toggle('sel',S.view==='bench');$('vDoor').classList.toggle('sel',S.view==='door');$('vStk').classList.toggle('sel',S.view==='sticker');$('vDesk').classList.toggle('sel',S.view==='desk');$('vDuty').classList.toggle('sel',S.view==='duty');$('vDuty').style.display=isSc()?'none':'';$('lEn').classList.toggle('sel',S.lang!=='bn');$('lBn').classList.toggle('sel',S.lang==='bn');$('vSlip').classList.toggle('sel',S.view==='slips');
  if(S.view==='duty'){
   const du=m.duty;if(!du||!du.days||!du.days.length){out.innerHTML='<div class="warn noprint">ওপরের "Invigilation duty" অংশে পরীক্ষার দিন যোগ করে প্রতিটা রুমে শিক্ষক বাছুন।</div>';$('outBar').style.display='';return;}
   const N=m.dPer||2,rms=dutyRooms();let h='';const rH=n=>Math.min(24,Math.floor(210/Math.max(n,1)));
@@ -798,6 +798,20 @@ function render(){
    <table class="dpt"><thead><tr><th>${sc?L_('Class'):L_('School')}</th><th>${L_('Roll no.')}</th><th class="c">${L_('Total')}</th></tr></thead><tbody>${used.map(g=>`<tr><td>${esc(sc?g.label:g.full)}</td><td>${rr(d.per[g.i].rolls)}</td><td class="c">${d.per[g.i].rolls.length}</td></tr>`).join('')}</tbody></table>
    <div class="dpto">${L_('Total in this room')}: ${d.n}</div></div>`;});
   out.innerHTML=h;$('outBar').style.display='';applyStyle();return;}
+ if(S.view==='school'){
+  const th=`<tr><th>${L_('Roll no.')}</th><th class="fn">${L_('Room')}</th><th class="fn">${L_('Bench')}</th></tr>`,ROWS=36;let h='';
+  G.filter(g=>g.on).forEach(g=>{const list=[],per={};
+   data.forEach(d=>{const r=d.r;[0,1].forEach(c=>r.grid[c].forEach((b,row)=>b.forEach(x=>{if(x&&x[0]===g.i){list.push([x[1],esc(r.no),bno(r,c,row)]);(per[r.no]=per[r.no]||[]).push(x[1]);}})));});
+   if(!list.length)return;list.sort((a,b)=>cmp(a[0],b[0]));
+   const sum=data.filter(d=>per[d.r.no]).map(d=>`<b>${L_('Room')} ${esc(d.r.no)}</b>: ${rr(per[d.r.no].slice().sort(cmp))} (${per[d.r.no].length})`).join(' &nbsp;·&nbsp; ');
+   const cols=[];for(let i=0;i<list.length;i+=ROWS)cols.push(list.slice(i,i+ROWS));
+   const tp=Math.ceil(cols.length/2);
+   for(let i=0;i<cols.length;i+=2){h+=`<div class="page fbp"><div class="pgno top">${L_('Page')} ${i/2+1} / ${tp}</div><div class="ph"><b>${esc(S.school)}</b><br>${esc(fullTitle(m))}${date?' · '+esc(date):''}</div>
+    <div class="gt" style="font-size:24px;margin:4px auto 4px">${esc(sc?g.label:g.full)}</div>
+    <div style="text-align:center;font-size:15px;font-weight:700;margin-bottom:4px">${L_(sc?'Class-wise list':'School-wise list')} · ${L_('Students')}: ${list.length}</div>
+    ${i===0?`<div style="font-size:13px;margin:0 0 8px;line-height:1.5">${sum}</div>`:''}
+    <div class="fbcols">${[cols[i],cols[i+1]].filter(Boolean).map(c=>`<table class="fbt"><thead>${th}</thead><tbody>${c.map(([rl,rm,bn])=>`<tr><td class="fr">${esc(rl)}</td><td class="fn">${rm}</td><td class="fn">${bn}</td></tr>`).join('')}</tbody></table>`).join('')}</div></div>`;}});
+  out.innerHTML=h||'<div class="warn noprint">কোনো ছাত্র নেই।</div>';$('outBar').style.display='';applyStyle();return;}
  if(S.view==='bench'){
   const items=[];G.filter(g=>g.on).forEach(g=>{const list=[];
    data.forEach(d=>{const r=d.r;[0,1].forEach(c=>r.grid[c].forEach((b,row)=>b.forEach(x=>{if(x&&x[0]===g.i)list.push([x[1],esc(r.no),bno(r,c,row)]);})));});
@@ -873,7 +887,7 @@ function render(){
  out.innerHTML=html;$('outBar').style.display='';
 }
 
-function setMode(x){S.mode=x;save();setTimeout(drawClearHint,0);setTimeout(applyLock,0);setTimeout(drawDuty,0);$('routineCard').style.display=x==='sc'?'':'none';if(x==='sc')drawRoutine();$('mSc').classList.toggle('sel',x==='sc');$('mMd').classList.toggle('sel',x==='md');
+function setMode(x){S.mode=x;save();$('vSch').textContent=x==='sc'?'Class-wise list':'School-wise list';setTimeout(drawClearHint,0);setTimeout(applyLock,0);setTimeout(drawDuty,0);$('routineCard').style.display=x==='sc'?'':'none';if(x==='sc')drawRoutine();$('mSc').classList.toggle('sel',x==='sc');$('mMd').classList.toggle('sel',x==='md');
  {const m=M();if(!m.year){const d=new Date();m.year=String(d.getFullYear()+(S.mode==='md'&&d.getMonth()>=5?1:0));save();}$('year').value=m.year;}$('title').value=M().title||'';$('msg').innerHTML='';drawRooms();drawGroups();drawDay();render();}
 async function hashPw(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('seat:'+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){let h=0;for(const c of 'seat:'+t)h=(h*31+c.charCodeAt(0))|0;return 'f'+h;}}
 const isUnlocked=()=>{try{return sessionStorage.getItem('mdUnlock')==='1'}catch(e){return false}};
