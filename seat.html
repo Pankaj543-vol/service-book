@@ -325,6 +325,7 @@ function splitRoll(x){const m=String(x).match(/^(.*?)(\d+)$/);return m?[m[1],m[2
 function rollList(from,to){
  from=String(from||'').trim().replace(/\s+/g,' ');to=String(to||'').trim().replace(/\s+/g,' ');
  const A=splitRoll(from),B=splitRoll(to);
+ if(A&&B&&A[0]&&!B[0].trim())B[0]=A[0];
  if(!A||!B||A[0]!==B[0])return [];
  let a=BigInt(A[1]),b=BigInt(B[1]);if(b<a)return [];
  if(b-a>5000n)b=a+5000n;
