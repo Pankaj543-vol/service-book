@@ -399,14 +399,26 @@ function drawFix(){const box=$('fixBox');if(isSc()){box.style.display='none';ret
  const per={};let tot=0;m.fixed.forEach(f=>{if(!f.room)return;const n=fixRolls(f).length;per[f.room]=(per[f.room]||0)+n;tot+=n;});
  const bad=rooms.filter(r=>per[r.id]>cap(r)).map(r=>'Room '+r.no);
  $('fixSum').innerHTML=m.fixed.length?`বাঁধা রোল: ${tot} জন${bad.length?` · <span style="color:#c00">সিটের চেয়ে বেশি: ${bad.map(esc).join(', ')}</span>`:''}`:'';}
-$('fixBody').addEventListener('change',e=>{const t=e.target;if(t.dataset.f==null)return;M().fixed[t.dataset.f][t.dataset.k]=t.value.trim();save();drawFix();});
-$('fixBody').addEventListener('click',e=>{const d=e.target.dataset.fd;if(d!=null){M().fixed.splice(+d,1);save();drawFix();}});
-$('addFix').onclick=()=>{const m=M();if(!m.fixed)m.fixed=[];const last=m.fixed[m.fixed.length-1]||{};m.fixed.push({room:last.room||'',school:last.school||'',from:'',to:''});save();drawFix();};
+$('fixBody').addEventListener('change',e=>{const t=e.target;if(t.dataset.f==null)return;M().fixed[t.dataset.f][t.dataset.k]=t.value.trim();save();drawRooms();});
+$('fixBody').addEventListener('click',e=>{const d=e.target.dataset.fd;if(d!=null){M().fixed.splice(+d,1);save();drawRooms();}});
+$('addFix').onclick=()=>{const m=M();if(!m.fixed)m.fixed=[];const last=m.fixed[m.fixed.length-1]||{};m.fixed.push({room:last.room||'',school:last.school||'',from:'',to:''});save();drawRooms();};
+function roomFixRow(r){const m=M();if(!m.fixed)m.fixed=[];const names=schoolNames(),rows=m.fixed.map((f,i)=>[f,i]).filter(([f])=>f.room===r.id);
+ let n=0;rows.forEach(([f])=>n+=fixRolls(f).length);const c=cap(r);
+ return `<tr class="rfx"><td style="text-align:right;vertical-align:top;font-size:13px;font-weight:700;padding-top:10px">Rolls in<br>Room ${esc(r.no)}</td><td colspan="6" style="padding-bottom:12px">`+
+ rows.map(([f,i])=>{const k=fixRolls(f).length,ty=rollList(f.from,f.to).length;return `<div style="display:flex;gap:6px;align-items:center;margin:3px 0;flex-wrap:wrap">
+  <select data-rf="${i}" data-rk="school" style="font-size:15px;padding:5px;flex:2 1 160px"><option value="">School —</option>${names.map(x=>`<option ${String(f.school||'').toLowerCase()===x.toLowerCase()?'selected':''}>${esc(x)}</option>`).join('')}</select>
+  <input data-rf="${i}" data-rk="from" value="${esc(f.from||'')}" placeholder="Roll from" style="flex:1 1 120px">
+  <input data-rf="${i}" data-rk="to" value="${esc(f.to||'')}" placeholder="Roll to" style="flex:1 1 100px">
+  <b style="min-width:60px;${ty&&k<ty?'color:#c00':''}">${ty?(k<ty?k+' (check)':k+' জন'):''}</b><button class="del" data-rdel="${i}">✕</button></div>`;}).join('')+
+ `<div style="display:flex;gap:10px;align-items:center;margin-top:4px"><button data-radd="${r.id}" style="font-size:14px;padding:5px 12px">+ Add rolls</button><span style="font-size:14px;font-weight:700;${n>c?'color:#c00':n?'color:#1b5e20':'color:#666;font-weight:400'}">${n?`${n} জন · সিট ${c}${n>c?' · সিটের চেয়ে বেশি':''}`:'ফাঁকা থাকলে অ্যাপ নিজে ভাগ করবে'}</span></div></td></tr>`;}
 function drawRooms(){
  const R=M().rooms;
- $('roomBody').innerHTML=R.map((r,i)=>`<tr><td><input data-i="${i}" data-k="no" value="${esc(r.no)}"></td><td><input type="number" min="0" data-i="${i}" data-k="left" value="${esc(r.left)}"></td><td><input type="number" min="0" data-i="${i}" data-k="right" value="${esc(r.right)}"></td><td><select data-i="${i}" data-k="use" style="font-size:15px;padding:6px;width:100%">${USES.map(([v,t])=>`<option value="${v}" ${(r.use||'share')===v?'selected':''}>${t}</option>`).join('')}</select>${isSc()?'':`<select data-i="${i}" data-k="sx" style="font-size:15px;padding:6px;width:100%;margin-top:4px"><option value="">Boys or girls</option><option value="G" ${r.sx==='G'?'selected':''}>Girls only</option><option value="B" ${r.sx==='B'?'selected':''}>Boys only</option></select>`}</td><td>${doorMap(r,i)}</td><td class="bcnt" style="font-weight:700;font-size:17px">${benches(r)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
+ $('roomBody').innerHTML=R.map((r,i)=>`<tr><td><input data-i="${i}" data-k="no" value="${esc(r.no)}"></td><td><input type="number" min="0" data-i="${i}" data-k="left" value="${esc(r.left)}"></td><td><input type="number" min="0" data-i="${i}" data-k="right" value="${esc(r.right)}"></td><td><select data-i="${i}" data-k="use" style="font-size:15px;padding:6px;width:100%">${USES.map(([v,t])=>`<option value="${v}" ${(r.use||'share')===v?'selected':''}>${t}</option>`).join('')}</select>${isSc()?'':`<select data-i="${i}" data-k="sx" style="font-size:15px;padding:6px;width:100%;margin-top:4px"><option value="">Boys or girls</option><option value="G" ${r.sx==='G'?'selected':''}>Girls only</option><option value="B" ${r.sx==='B'?'selected':''}>Boys only</option></select>`}</td><td>${doorMap(r,i)}</td><td class="bcnt" style="font-weight:700;font-size:17px">${benches(r)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>${isSc()?'':roomFixRow(r)}`).join('');
  $('roomTotal').textContent='Benches in use: '+R.filter(r=>r.use!=='empty').reduce((s,r)=>s+benches(r),0);setTimeout(drawFix,0);$('ordSel').value=M().order||'u';drawPer();
 }
+$('roomBody').addEventListener('change',e=>{const t=e.target;if(t.dataset.rf==null)return;M().fixed[+t.dataset.rf][t.dataset.rk]=t.value.trim();save();drawRooms();});
+$('roomBody').addEventListener('click',e=>{const t=e.target;if(t.dataset.radd!=null){const m=M();if(!m.fixed)m.fixed=[];const prev=m.fixed.filter(f=>f.room===t.dataset.radd).pop()||{};m.fixed.push({room:t.dataset.radd,school:prev.school||'',from:'',to:''});save();drawRooms();return;}
+ if(t.dataset.rdel!=null){M().fixed.splice(+t.dataset.rdel,1);save();drawRooms();}});
 $('roomBody').addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(k!=='left'&&k!=='right')return;const r=M().rooms[t.dataset.i];if(!r)return;
  r[k]=Math.max(0,parseInt(t.value)||0);save();const c=t.closest('tr').querySelector('.bcnt');if(c)c.textContent=benches(r);
  $('roomTotal').textContent='Benches in use: '+M().rooms.filter(x=>x.use!=='empty').reduce((s,x)=>s+benches(x),0);drawPer();});
@@ -424,7 +436,7 @@ function drawGroups(){
  $('gBody').innerHTML=G.map((c,i)=>`<tr>${sc?'':`<td><b>${TAGS[i]||'?'}</b></td>`}<td><input data-i="${i}" data-k="name" value="${esc(c.name)}"></td><td><input data-i="${i}" data-k="from" value="${esc(c.from)}"></td><td><input data-i="${i}" data-k="to" value="${esc(c.to)}"></td><td><select data-i="${i}" data-k="start" style="font-size:15px;padding:6px;width:100%"><option value="first">First roll</option><option value="last" ${c.start==='last'?'selected':''}>Last roll</option></select></td>${sc?'':`<td><select data-i="${i}" data-k="sx" style="font-size:15px;padding:6px;width:100%;min-width:84px"><option value="B">Boys</option><option value="G" ${c.sx==='G'?'selected':''}>Girls</option></select></td>`}<td><input data-i="${i}" data-k="skip" value="${esc(c.skip||'')}" placeholder="12, 15"></td><td>${(c.from||c.to)&&!cnt(c.from,c.to,c.skip)?'<b style="color:#c00">check</b>':cnt(c.from,c.to,c.skip)}</td><td><button class="del" data-d="${i}">✕</button></td></tr>`).join('');
  $('gTotal').textContent='Total students: '+G.reduce((s,c)=>s+cnt(c.from,c.to,c.skip),0);drawPer();if(isSc())drawRoutine();
 }
-$('gBody').addEventListener('change',e=>{const t=e.target;if(t.dataset.k){M().groups[t.dataset.i][t.dataset.k]=t.value.trim();save();drawGroups();}});
+$('gBody').addEventListener('change',e=>{const t=e.target;if(t.dataset.k){M().groups[t.dataset.i][t.dataset.k]=t.value.trim();save();drawGroups();if(t.dataset.k==='name')drawRooms();}});
 $('gBody').addEventListener('click',e=>{const d=e.target.dataset.d;if(d!=null){M().groups.splice(+d,1);save();drawGroups();}});
 $('addG').onclick=()=>{if(!isSc()&&M().groups.length>=20)return;M().groups.push({name:'',from:isSc()?'1':'',to:''});save();drawGroups();};
 
