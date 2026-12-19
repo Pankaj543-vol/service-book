@@ -23,7 +23,7 @@ textarea{width:100%;font:inherit;padding:12px;border:2px solid #9fb0bf;border-ra
 .in{padding:16px 18px}.facts{margin:0 0 14px}.facts div{border-bottom:1px solid #d8dfe5;padding:6px 0}.facts dt{font-size:15px;color:#465766}.facts dd{margin:0;font-size:22px;font-weight:700;overflow-wrap:anywhere;line-height:1.35}
 ul{margin:0 0 14px;padding-left:22px}li+li{margin-top:8px}
 details{margin-bottom:14px}summary{cursor:pointer;padding:8px 0;font-weight:700}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef1f4;padding:10px;border-radius:8px;margin:0;font-size:15px}
-.note{font-size:15px;color:#465766}.msg{background:#fff3cf;border-radius:12px;padding:12px 14px}[hidden]{display:none!important}
+.note{font-size:15px;color:#465766}.msg{background:#fff3cf;border-radius:12px;padding:12px 14px}h2{margin:0 0 6px;font-size:20px}input[type=text]{width:100%;font:inherit;padding:10px 12px;border:2px solid #9fb0bf;border-radius:12px;min-height:50px;background:#fff;color:inherit}.shop{display:flex;gap:10px;align-items:center;border-top:1px solid #d8dfe5;padding:10px 0}.shop div{flex:1;min-width:0;overflow-wrap:anywhere}.shop small{display:block;color:#465766;font-size:15px}.shop button{width:auto;min-height:46px;padding:8px 14px}input:focus-visible{outline:3px solid #e08a00;outline-offset:2px}[hidden]{display:none!important}
 </style></head><body>
 <header><h1>QR যাচাই</h1><p>আগে দেখুন ভেতরে কী আছে, তারপর খুলুন</p></header>
 <main class="gap">
@@ -31,13 +31,14 @@ details{margin-bottom:14px}summary{cursor:pointer;padding:8px 0;font-weight:700}
  <button class="pri" id="bCam">ক্যামেরায় স্ক্যান করুন</button>
  <button class="sec" id="bFile">গ্যালারির ছবি থেকে</button>
  <input type="file" id="file" accept="image/*" hidden>
- <div><label for="txt">অথবা সন্দেহজনক লিংক এখানে পেস্ট করুন</label><textarea id="txt" autocapitalize="off" spellcheck="false"></textarea></div>
- <button class="sec" id="bTxt">লিংক যাচাই করুন</button>
+ <div><label for="txt">অথবা লিংক বা পুরো মেসেজ এখানে পেস্ট করুন</label><textarea id="txt" autocapitalize="off" spellcheck="false"></textarea></div>
+ <button class="sec" id="bTxt">লিংক বা মেসেজ যাচাই করুন</button>
+ <div class="card" id="book"><div class="in"><h2 id="bookH"></h2><div id="bookL"></div></div></div>
 </section>
 <section id="scan" class="gap" hidden>
  <div id="cam"><video id="v" playsinline muted></video><i></i><p id="hint">QR-টা চৌকোর ভেতরে ধরুন</p></div>
  <label class="z" id="zl" hidden>বড় করুন<input type="range" id="zoom"></label>
- <div class="row"><button class="sec" id="bTorch" hidden>আলো জ্বালান</button><button class="sec" id="bStop">ছবি বা লিংক দিয়ে</button></div>
+ <div class="row"><button class="sec" id="bTorch" hidden>আলো জ্বালান</button><button class="sec" id="bStop">ছবি, লিংক, মেসেজ বা খাতা</button></div>
 </section>
 <div id="msg" class="msg" role="status" hidden></div>
 <section id="out" class="gap" aria-live="polite"></section>
@@ -10215,7 +10216,7 @@ function brandCheck(host){
 
 function upiFromParams(o,raw,kind){
   const R={type:kind,raw,lv:1,title:"টাকা দেওয়ার QR",why:[],facts:[],upi:true};
-  const pa=(o.pa||"").trim();
+  const pa=(o.pa||"").trim();R.pa=pa;R.pn=(o.pn||"").trim();
   R.facts.push(["নাম",(o.pn||"").trim()||"লেখা নেই"],["UPI ID",pa||"নেই"]);
   const am=(o.am||"").trim();
   if(am&&+am!==0)R.facts.push(["টাকা","₹ "+am]);
@@ -10286,7 +10287,7 @@ function analyse(raw){
     if(o&&o["63"]){let pa="";for(let i=26;i<=51;i++){const s=o[i]&&tlv(o[i]);if(s&&/@/.test(s["01"]||"")){pa=s["01"];break}}
       const bad=crc16(t.slice(0,-4))!==o["63"].toUpperCase();
       if(pa||o["59"]){const r=upiFromParams({pa:pa||"merchant@card",pn:o["59"],am:o["54"]},t,"দোকানের Bharat QR");
-        if(!pa)r.facts=r.facts.filter(f=>f[0]!=="UPI ID");if(o["60"])r.facts.push(["শহর",o["60"]]);
+        if(!pa)r.pa="";if(!pa)r.facts=r.facts.filter(f=>f[0]!=="UPI ID");if(o["60"])r.facts.push(["শহর",o["60"]]);
         if(bad){r.lv=2;r.title="এই QR-এ টাকা দেবেন না";r.why.unshift("QR-এর ভেতরের হিসাব মিলছে না। কেউ বদলে থাকতে পারে, বা ছাপা নষ্ট।")}return r}}}
   if(/^https?:/i.test(t))return checkUrl(t,t);
   if(/^(javascript|data|vbscript|file|blob):/i.test(t))return set("লুকানো কোড",2,"এটা খুলবেন না","QR-এ সাধারণ লিংকের বদলে কোড বা ফাইল ঢোকানো আছে।");
@@ -10307,6 +10308,7 @@ function analyse(raw){
   else if(/^[a-z][a-z0-9+.\-]*:\/\//i.test(t))return set("অন্য অ্যাপ খোলার লিংক",1,"একটা অ্যাপ খুলবে","\""+low.split(":")[0]+"\" নামের অ্যাপ খুলতে চায়। না চিনলে খুলবেন না।");
   else if(/^(www\.)?([\w\-]+\.)+[a-z]{2,}(:\d+)?([\/?#]\S*)?$/i.test(t)&&!/\s/.test(t))return checkUrl(t,"https://"+t);
   else if(/^[\w.\-]{2,}@[a-z]{2,}$/i.test(t)){const r=upiFromParams({pa:t},t,"UPI ID");return r}
+  if(R.type==="সাধারণ লেখা"&&/\S\s+\S/.test(t))return checkMessage(t);
   // লেখার ভেতরে লিংক থাকলে সেটাও দেখা
   const links=[...new Set((t.match(/(https?:\/\/|www\.)[^\s"'<>;]+/gi)||[]).map(s=>s.replace(/[.,)\]।]+$/,"")))];
   if(links.length){const c=links.map(l=>checkUrl(l,/^http/i.test(l)?l:"https://"+l)).sort((a,b)=>b.lv-a.lv)[0];
@@ -10315,6 +10317,67 @@ function analyse(raw){
     const num=/^\d{8,14}$/.test(t);R.title=num?"শুধু একটা নম্বর":"শুধু লেখা, কোনো লিংক নেই";R.why=["এটা নিজে থেকে কিছু খুলবে না। লেখার কথা সত্যি কি না সেটা আপনাকে বুঝতে হবে।"];
     if(/\b(otp|upi pin|cvv|kyc|lottery|refund|anydesk|teamviewer|quicksupport)\b/i.test(t)){R.lv=1;R.title="লেখাটা সন্দেহজনক হতে পারে";R.why.unshift("লেখায় OTP, KYC, refund বা ফোন দূর থেকে চালানোর অ্যাপের কথা আছে।")}}
   return R}
+
+// ---------- পুরো মেসেজ যাচাই ----------
+const rx=s=>new RegExp(s.normalize("NFC"),"is");
+// [মাত্রা, ধরন, কথা]  মাত্রা 2 = একাই বিপদ; 1 = সঙ্গে লিংক, নম্বর বা তাড়া থাকলে বিপদ
+const TRAPS=[
+ [2,rx("digital(ly)? arrest|ডিজিটাল(ি)? (অ্যারেস্ট|এরেস্ট|গ্রেফতার|গ্রেপ্তার)|डिजिटल अरेस्ट"),"\"ডিজিটাল অ্যারেস্ট\" বলে আইনে কিছু নেই। পুলিশ বা CBI ভিডিও কলে গ্রেফতার করে না, টাকাও চায় না।"],
+ [2,rx("any ?desk|team ?viewer|quick ?support|rust ?desk|ultraviewer|air ?droid|screen ?shar|স্ক্রিন শেয়ার"),"ফোন দূর থেকে দেখার বা চালানোর অ্যাপের কথা আছে। নামালে ওরা আপনার OTP আর ব্যাংক অ্যাপ দেখতে পাবে।"],
+ [2,rx("\\.apk\\b|apk (file|ফাইল)|install (the |this )?apk"),"APK ফাইল নামাতে বলা হচ্ছে। বিয়ের কার্ড, ব্যাংক বা সরকারি যোজনার নামেও এভাবে ভাইরাস পাঠানো হয়।"],
+ [2,rx("\\blotter(y|ies)\\b|lucky draw|\\bkbc\\b|jackpot|(won|win|winner).{0,40}(prize|rs\\.?|₹|lakh|crore|car|iphone)|লটারি|লাকি ড্র|পুরস্কার জিতেছেন|लॉटरी|इनाम"),"লটারি বা পুরস্কার জেতার কথা আছে। আপনি নিজে না খেললে পুরস্কার আসে না।"],
+ [2,rx("\\*\\s?(21|401|61|62|67|002)\\s?\\*"),"কল ঘুরিয়ে দেওয়ার কোড আছে। ডায়াল করলে আপনার OTP-র কল অন্যে পেতে পারে।"],
+ [2,rx("(double|triple|দ্বিগুণ|তিনগুণ|ডবল).{0,40}(money|profit|return|days|টাকা|লাভ)|(money|টাকা).{0,20}(double|দ্বিগুণ|ডবল)|(guaranteed|assured|নিশ্চিত|গ্যারান্টি).{0,25}(profit|return|লাভ|মুনাফা)|sure ?shot.{0,20}(call|tip|profit)"),"নিশ্চিত লাভ বা টাকা দ্বিগুণের লোভ দেখানো হচ্ছে। বাজারে নিশ্চিত লাভ বলে কিছু নেই।"],
+ [1,rx("(electric|power|\\bbijli\\b|বিদ্যুৎ|বিদ্যুত|ইলেকট্রিক|বিজলি|कनेक्शन|बिजली).{0,80}(disconnect|cut|discontinu|কেটে|কাটা|বিচ্ছিন্ন|বন্ধ|काट|kat )"),"বিদ্যুৎ কেটে দেওয়ার ভয় দেখানো হচ্ছে। বিল সত্যি বাকি কি না বিদ্যুৎ অফিসের নিজের অ্যাপে বা বিলের নম্বরে দেখুন।"],
+ [1,rx("\\b(e-?)?kyc\\b|কেওয়াইসি|केवाईसी|\\bpan\\b.{0,30}(update|link|expire)|(aadhaa?r|আধার).{0,40}(update|suspend|block|বন্ধ|বাতিল)"),"KYC, PAN বা আধার আপডেটের কথা আছে। ব্যাংক মেসেজের লিংকে KYC করায় না, শাখায় বা নিজের অ্যাপে করুন।"],
+ [1,rx("(account|a/c|card|sim|yono|netbanking|number|অ্যাকাউন্ট|একাউন্ট|কার্ড|সিম|खाता).{0,50}(block|suspend|deactivat|freeze|frozen|close[ds]?\\b|বন্ধ|ব্লক|বাতিল|बंद)"),"অ্যাকাউন্ট, কার্ড বা SIM বন্ধ হওয়ার ভয় দেখানো হচ্ছে।"],
+ [1,rx("(parcel|courier|package|customs?|fedex|dhl|india ?post|পার্সেল|কুরিয়ার|কাস্টমস|पार्सल).{0,90}(held|hold|stuck|fail|address|drug|illegal|fee|pending|return|আটক|ঠিকানা|মাদক|ফেরত|চার্জ)"),"পার্সেল আটকে যাওয়ার কথা আছে। নিজে কিছু অর্ডার না করলে এটা ফাঁদ।"],
+ [1,rx("(part[- ]?time|work from home|online job|daily (income|earn)|earn.{0,20}(rs|₹|\\d{3,}|daily|per day)|like.{0,15}(youtube|video)|(hotel|google).{0,12}review|টেলিগ্রাম টাস্ক|ঘরে বসে.{0,25}(আয়|রোজগার|ইনকাম)|পার্ট ?টাইম)"),"ঘরে বসে সহজে আয়ের কথা আছে। প্রথমে অল্প টাকা দেয়, পরে বড় টাকা জমা করিয়ে উধাও হয়।"],
+ [1,rx("refund|cash ?back|reward points?|রিফান্ড|ক্যাশব্যাক|রিওয়ার্ড|रिफंड"),"রিফান্ড, ক্যাশব্যাক বা পয়েন্টের লোভ আছে। টাকা পেতে লিংক, QR বা PIN লাগে না।"],
+ [1,rx("(instant|quick|pre-?approved|without (document|cibil)).{0,20}loan|loan.{0,25}(approved|without|instant)|লোন.{0,25}(পাস|মঞ্জুর|তাৎক্ষণিক|কাগজ ছাড়া)"),"সহজে লোনের কথা আছে। আগে ফি চাইলে সেটা প্রতারণা।"],
+ [1,rx("\\b(cbi|narcotics|cyber ?crime|enforcement directorate|arrest warrant|court notice|legal action|fir)\\b|সাইবার ক্রাইম|নারকোটিক্স|গ্রেফতারি|e-?challan|ই-?চালান"),"পুলিশ, আদালত বা জরিমানার কথা আছে। থানায় বা সরকারি সাইটে নিজে খোঁজ নিন, মেসেজের নম্বরে নয়।"],
+ [1,rx("(mom|mum|dad|papa|maa|uncle|friend|মা|বাবা|কাকু|মামা|বন্ধু).{0,60}(new number|phone (lost|broke)|নতুন নম্বর|ফোন (হারিয়ে|ভেঙে|নষ্ট))|(hospital|accident|হাসপাতাল|অ্যাকসিডেন্ট|দুর্ঘটনা).{0,80}(send|money|upi|টাকা)|(sent|credited|পাঠিয়ে|চলে গেছে).{0,40}(by mistake|wrongly|mistakenly|ভুল করে|ভুলে)|(ভুল করে|ভুলে|by mistake).{0,50}(টাকা|money|sent|₹|rs)"),"চেনা লোক সেজে বা \"ভুল করে টাকা গেছে\" বলে টাকা চাওয়ার ফাঁদ হতে পারে। আগে ওই লোকের পুরনো নম্বরে ফোন করুন, আর নিজের ব্যাংক অ্যাপে টাকা সত্যি ঢুকেছে কি না দেখুন।"],
+ [1,rx("(trading|stock|share market|ipo|crypto|শেয়ার বাজার|ট্রেডিং|স্টক).{0,60}(whatsapp|telegram|vip|group|join|tips|গ্রুপ|টিপস)"),"শেয়ার বাজারের টিপস বা গ্রুপে ডাকা হচ্ছে। SEBI-তে নাম না থাকলে টাকা দেবেন না।"]
+];
+const OTPASK=rx("(share|send|tell|give|provide|forward|confirm|reply with|বলুন|পাঠান|পাঠিয়ে দিন|জানান|শেয়ার করুন|बताएं|भेजें).{0,30}(\\botp\\b|\\bpin\\b(?! ?code)|\\bcvv\\b|ওটিপি|পিন নম্বর)|(\\botp\\b|\\bpin\\b(?! ?code)|\\bcvv\\b|ওটিপি|পিন নম্বর|password|পাসওয়ার্ড).{0,30}(বলুন|পাঠান|পাঠিয়ে দিন|পাঠিয়ে দাও|জানান|শেয়ার করুন|share kor|bolun|pathan|बताएं|भेजें)");
+const URGENT=rx("urgent|immediate|tonight|within \\d+ ?(hour|hr|min)|last (chance|date|warning)|\\btoday\\b|asap|আজ ?রাত|আজকেই|আজই|এখনই|এক্ষুনি|তাড়াতাড়ি|জরুরি|শেষ সুযোগ|\\d+ ?ঘণ্টা|तुरंत|आज रात");
+const CALLME=rx("\\b(call|contact|whatsapp|click|tap|dial|download|install|visit)\\b|ফোন করুন|কল করুন|যোগাযোগ করুন|ক্লিক করুন|লিংকে|ডাউনলোড|सम्पर्क|संपर्क|क्लिक");
+const ascii=s=>s.replace(/[০-৯]/g,c=>c.charCodeAt(0)-0x9E6).replace(/[०-९]/g,c=>c.charCodeAt(0)-0x966);
+function checkMessage(t){
+  const R={type:"মেসেজ বা লেখা",raw:t,lv:0,title:"",why:[],facts:[],msg:true};
+  const s=ascii(t.normalize("NFC"));
+  const safe=s.replace(/(do not|don['’]?t|never|not to)\s+(share|disclose|tell|give|reveal|send)[^.।\n]{0,60}/gi," ").replace(rx("[^.।\\n]{0,60}(শেয়ার করবেন না|বলবেন না|দেবেন না|জানাবেন না|পাঠাবেন না)"),"");
+  const links=[...new Set((s.match(/(https?:\/\/|www\.)[^\s"'<>;]+|(?<![@\w.])(?:[a-z0-9\-]+\.)+(?:com|in|org|net|xyz|top|click|shop|live|site|online|info|me|ly|co|app|link|icu|vip|club|cc|io)(?:\/[^\s"'<>;]*)?(?![\w@])/gi)||[]).map(x=>x.replace(/[.,)\]।!?]+$/,"")))].filter(x=>!/^\d+(\.\d+)*$/.test(x));
+  const lk=links.map(l=>checkUrl(l,/^http/i.test(l)?l:"https://"+l)).sort((a,b)=>b.lv-a.lv);
+  const phone=(s.match(/(?<!\d)(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/)||[])[0];
+  const upi=(s.match(/(?<![\w.])[\w.\-]{2,}@[a-z]{2,}(?![\w.]*\.[a-z])\b/i)||[])[0];
+  const add=(l,w)=>{R.lv=Math.max(R.lv,l);R.why.push([l,w])};
+  const badLink=lk.some(x=>x.lv>0),hook=badLink||!!phone||!!upi||URGENT.test(s);
+  if(OTPASK.test(safe))add(2,"OTP, PIN বা পাসওয়ার্ড চাওয়া হচ্ছে। ব্যাংক, পুলিশ বা কোম্পানি কেউ কখনও এটা চায় না।");
+  let hit=0;for(const [l,re,w] of TRAPS)if(re.test(s)){hit++;add(l===2||hook?2:1,w)}
+  if(hit&&URGENT.test(s))add(R.lv,"তাড়া দেওয়া হচ্ছে, যাতে আপনি ভাবার সময় না পান।");
+  if(lk.length){const w=lk[0];R.url=w.url;R.facts.push(["লিংক",w.facts[0]?w.facts[0][1]:links[0]]);if(w.lv)add(w.lv,"লিংক: "+w.why[0]);else R.why.push([0,"লিংকের ঠিকানা চেনা সাইটের।"])}
+  if(phone){R.facts.push(["ফোন নম্বর",phone.trim()]);if(hit)add(R.lv,"মেসেজের নম্বরে ফোন করবেন না। আসল নম্বর কার্ডের পিছনে, বিলে বা সরকারি সাইটে পাবেন।");else if(CALLME.test(s))add(1,"অচেনা নম্বরে যোগাযোগ করতে বলা হচ্ছে।")}
+  if(upi){R.facts.push(["UPI ID",upi]);add(1,"টাকা পাঠানোর UPI ID দেওয়া আছে। চেনা লোক হলে আগে ফোন করে জেনে নিন।")}
+  if(!R.lv)R.why.push([0,"চেনা ফাঁদের কোনো কথা পাইনি। তবে নতুন কায়দাও হতে পারে, টাকা বা OTP চাইলে থামুন।"]);
+  R.why=R.why.sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+  R.title=R.lv===2?"এই মেসেজ প্রতারণার মতো":R.lv===1?"মেসেজটা যাচাই করে নিন":"চেনা ফাঁদ পাইনি";
+  return R}
+// ---------- চেনা দোকানের খাতা ----------
+const nm=s=>(s||"").normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,"");
+function applyBook(r,book){
+  if(!r.upi||!r.pa||r.lv===2)return r;
+  const me=book.find(x=>x.pa===r.pa.toLowerCase());
+  if(me){r.lv=0;r.known=true;r.title="চেনা দোকান: "+me.label;
+    const am=r.facts.find(f=>f[0]==="টাকা");r.why=["এই UPI ID আগে আপনি মিলিয়ে \""+me.label+"\" নামে খাতায় রেখেছেন। ID হুবহু মিলেছে।"];
+    if(am)r.why.push("টাকার অঙ্ক আগে থেকেই বসানো আছে: "+am[1]+"। এটাই দেওয়ার কথা কি না দেখুন।");
+    if(me.pn&&r.pn&&nm(me.pn)!==nm(r.pn)){r.lv=1;r.why.unshift("ID এক, কিন্তু QR-এ লেখা নাম আগে ছিল \""+me.pn+"\", এখন \""+r.pn+"\"। UPI অ্যাপে কোন নাম দেখায় মিলিয়ে নিন।")}
+    return r}
+  const n=nm(r.pn),same=n.length>=3&&book.find(x=>nm(x.pn)===n||nm(x.label)===n);
+  if(same){r.lv=2;r.changed=true;r.title="নাম এক, কিন্তু UPI ID আলাদা!";r.facts.push(["খাতায় আছে",same.pa]);
+    r.why=["\""+same.label+"\" নামে আপনার খাতায় অন্য UPI ID আছে। কেউ আসল QR-এর উপর নিজের QR সেঁটে থাকতে পারে।","দোকানদারকে UPI ID পড়ে শোনান। দোকানের সত্যিই দুটো QR থাকলে, বা একই নামের আলাদা দোকান হলে, নিচে এটাও খাতায় রাখুন।"]}
+  else r.why.unshift("এই UPI ID আপনার খাতায় নেই। এই দোকান আগে খাতায় রেখে থাকলে QR বদলে গেছে, টাকা দেবেন না।");
+  return r}
 
 // ---------- QR পড়া ----------
 const $=i=>document.getElementById(i);let det=null;
@@ -10336,7 +10399,7 @@ async function readImage(img){const W=img.width,H=img.height,M=Math.max(W,H);awa
 // ---------- ক্যামেরা ----------
 let stream=null,run=0,torch=false;const v=$("v");
 function stop(){run++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;torch=false;$("bTorch").textContent="আলো জ্বালান"}
-function view(x){$("home").hidden=x!=="home";$("scan").hidden=x!=="scan";$("bAgain").hidden=x!=="out";if(x!=="out")$("out").replaceChildren();say("")}
+function view(x){$("home").hidden=x!=="home";$("scan").hidden=x!=="scan";$("bAgain").hidden=x!=="out";if(x==="home")drawBook();if(x!=="out")$("out").replaceChildren();say("")}
 function say(t){$("msg").hidden=!t;$("msg").textContent=t}
 async function start(){view("scan");const id=++run;$("hint").textContent="QR-টা চৌকোর ভেতরে ধরুন";
   try{if(!navigator.mediaDevices)throw{name:"NoCam"};
@@ -10361,15 +10424,35 @@ async function start(){view("scan");const id=++run;$("hint").textContent="QR-ট
 const LV=["সন্দেহজনক কিছু পাইনি","সাবধান","বিপদ"];
 const IC=['<circle cx="27" cy="27" r="24" fill="none" stroke="currentColor" stroke-width="4"/><path d="M15 28l8 8 16-18" fill="none" stroke="currentColor" stroke-width="5"/>','<path d="M27 5L51 48H3z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M27 20v14M27 39v5" stroke="currentColor" stroke-width="5"/>','<path d="M17 3h20l14 14v20L37 51H17L3 37V17z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M18 18l18 18M36 18L18 36" stroke="currentColor" stroke-width="5"/>'];
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-function card(text){const r=analyse(text),c=el("article","card l"+r.lv),top=el("div","top"),tt=el("div");
+// খাতা শুধু এই ফোনের ব্রাউজারে থাকে
+const KEY="qrcheck.shops";
+function book(){try{const a=JSON.parse(localStorage.getItem(KEY));return Array.isArray(a)?a:[]}catch(e){return[]}}
+function keep(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}}
+function drawBook(){const a=book();$("bookH").textContent="চেনা দোকানের খাতা ("+a.length+")";const L=$("bookL");L.replaceChildren();
+  if(!a.length)L.append(el("p","note","এখনও কিছু নেই। দোকানের QR স্ক্যান করে নাম মিলিয়ে খাতায় রাখুন।"));
+  a.forEach(s=>{const d=el("div","shop"),n=el("div","",s.label);n.append(el("small","",s.pa));const x=el("button","sec","মুছুন");x.setAttribute("aria-label",s.label+" মুছুন");x.onclick=()=>{if(confirm(s.label+" খাতা থেকে মুছব?")){keep(book().filter(q=>q.pa!==s.pa));drawBook()}};d.append(n,x);L.append(d)})}
+function saveBox(r,redo){const w=el("div","gap"),l=el("label","",r.changed?"দোকানদার এই ID-টাও নিজের বললে খাতায় রাখুন, নাম:":"দোকানদারের সঙ্গে মিলিয়ে থাকলে খাতায় রাখুন, নাম:"),i=el("input");i.type="text";i.value=r.pn||"";i.maxLength=60;l.append(i);
+  const b=el("button",r.changed?"sec":"pri","মিলিয়েছি, খাতায় রাখুন");b.onclick=()=>{const label=i.value.trim();if(!label){i.focus();say("দোকানের একটা নাম লিখুন।");return}
+    if(r.changed&&!confirm("নতুন ID: "+r.pa+"\n\nদোকানদারকে পড়ে শুনিয়ে মিলিয়েছেন তো?"))return;
+    const ok=keep([...book().filter(q=>q.pa!==r.pa.toLowerCase()),{pa:r.pa.toLowerCase(),pn:r.pn||"",label}]);if(ok){say("");redo()}else say("খাতায় রাখা গেল না। Chrome-এর Incognito-তে থাকলে সাধারণ ট্যাবে খুলুন।")};
+  w.append(l,b);return w}
+// টাকার QR হলে আগে প্রশ্ন; খাতায় মেলা বা বিপদ হলে সোজা ফল
+function card(text){const r=applyBook(analyse(text),book());if(!r.upi||r.known||r.lv===2)return result(text,r);
+  const c=el("article","card"),b=el("div","in gap");b.append(el("h2","","এটা টাকার QR। আপনি টাকা দেবেন, না পাবেন?"));
+  const g=el("button","pri","আমি টাকা দেব"),t=el("button","sec","আমি টাকা পাব");
+  g.onclick=()=>c.replaceWith(result(text,r));
+  t.onclick=()=>{r.lv=2;r.noSave=true;r.title="এটা প্রতারণা, থামুন";r.why=["টাকা পেতে কখনও QR স্ক্যান করতে বা UPI PIN দিতে হয় না। এই QR-এ এগোলে টাকা আপনার কাছ থেকে যাবে।","যে এটা পাঠিয়েছে তার সঙ্গে আর কথা বাড়াবেন না। সত্যি টাকা পাঠাতে চাইলে আপনার UPI ID বা নম্বরই যথেষ্ট।"];c.replaceWith(result(text,r))};
+  b.append(g,t);c.append(b);return c}
+function result(text,r){const c=el("article","card l"+r.lv),top=el("div","top"),tt=el("div");
   top.innerHTML='<svg viewBox="0 0 54 54" aria-hidden="true">'+IC[r.lv]+"</svg>";tt.append(el("b","",LV[r.lv]),el("span","",r.title));top.append(tt);
   const b=el("div","in"),dl=el("dl","facts");for(const [k,x] of [["কী ধরনের",r.type],...r.facts]){const d=el("div");d.append(el("dt","",k),el("dd","",x));dl.append(d)}
   const ul=el("ul");r.why.forEach(w=>ul.append(el("li","",w)));
-  const de=el("details");de.append(el("summary","","QR-এর পুরো লেখা"),el("pre","",r.raw));if(!r.url&&!r.upi)de.open=true;
+  const de=el("details");de.append(el("summary","",r.msg?"পুরো লেখা":"QR-এর পুরো লেখা"),el("pre","",r.raw));if(!r.url&&!r.upi&&!r.msg)de.open=true;
   b.append(dl,ul,de);const acts=el("div","gap");
   if(r.url){const u=new URL(r.url),g=el("a","btn sec","Google-এর বিপদ তালিকায় দেখুন");g.href="https://transparencyreport.google.com/safe-browsing/search?url="+encodeURIComponent(u.origin+u.pathname);g.target="_blank";g.rel="noopener noreferrer";acts.append(g,el("p","note","এই বোতাম টিপলে শুধু লিংকের ঠিকানাটা Google-এ যায়। Google কিছু না পেলেও নতুন ভুয়ো সাইট হতে পারে।"));
     if(r.lv<2){const o=el("button","sec",r.lv?"বুঝেছি, তবু খুলব":"লিংক খুলুন");o.onclick=()=>{if(r.lv&&!confirm("খুলবে: "+u.hostname+"\n\nOTP, PIN বা কার্ড নম্বর দেবেন না। খুলব?"))return;window.open(r.url,"_blank","noopener,noreferrer")};acts.append(o)}}
   if(r.upi&&r.lv<2)acts.append(el("p","note","নাম ঠিক মনে হলে নিজের UPI অ্যাপ খুলে QR-টা স্ক্যান করে টাকা দিন।"));
+  if(r.upi&&r.pa&&!r.known&&!r.noSave&&(r.lv<2||r.changed))acts.append(saveBox(r,()=>c.replaceWith(card(text))));
   if(r.lv===2)acts.append(el("p","","টাকা চলে গিয়ে থাকলে দেরি না করে 1930 নম্বরে ফোন করুন (সাইবার প্রতারণার সরকারি নম্বর)।"));
   b.append(acts);c.append(top,b);return c}
 function show(list){view("out");const o=$("out");if(list.length>1)say("ছবিতে "+list.length+"টা আলাদা QR আছে। সবগুলোর ফল নিচে।");o.append(...list.map(card));scrollTo(0,0)}
@@ -10377,7 +10460,7 @@ $("bCam").onclick=start;$("bStop").onclick=()=>{stop();view("home")};$("bAgain")
 $("bFile").onclick=()=>$("file").click();
 $("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;say("ছবি পড়ছি…");
   try{const im=await createImageBitmap(f);const r=await readImage(im);if(r.length)show(r);else say("এই ছবিতে QR পড়া গেল না। QR-টা সোজা করে, কাছ থেকে, ভালো আলোয় আবার ছবি তুলুন।")}catch(x){say("ছবিটা খোলা গেল না। অন্য ছবি দিন।")}};
-$("bTxt").onclick=()=>{const t=$("txt").value.trim();t?show([t]):say("আগে একটা লিংক পেস্ট করুন।")};
+$("bTxt").onclick=()=>{const t=$("txt").value.trim();t?show([t]):say("আগে একটা লিংক বা মেসেজ পেস্ট করুন।")};
 $("bTorch").onclick=()=>{torch=!torch;stream&&stream.getVideoTracks()[0].applyConstraints({advanced:[{torch}]}).catch(()=>{});$("bTorch").textContent=torch?"আলো নেভান":"আলো জ্বালান"};
 $("zoom").oninput=e=>stream&&stream.getVideoTracks()[0].applyConstraints({advanced:[{zoom:+e.target.value}]}).catch(()=>{});
 let back=false;document.addEventListener("visibilitychange",()=>{if(document.hidden){if(stream){stop();back=true}}else if(back){back=false;start()}});
