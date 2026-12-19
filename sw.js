@@ -8,6 +8,7 @@ self.addEventListener('fetch',function(e){
   var url=new URL(req.url); if(url.origin!==location.origin) return;
   if(/\/seat\.html$/.test(url.pathname)) return; // exam seat plan page: not cached, never stored as the service book page
   if(/\/qr\.html$/.test(url.pathname)) return; // QR check page: same reason
+  if(/\.apk$/.test(url.pathname)) return; // app download: same reason
   var isPage=req.mode==='navigate' || /\/(index\.html)?$/.test(url.pathname);
   if(isPage){
     e.respondWith(fetch(req,{cache:'no-store'}).then(function(r){ var cp=r.clone(); caches.open(VERSION).then(function(c){ c.put('./',cp); }); return r; }).catch(function(){ return caches.match('./').then(function(r){ return r||caches.match('index.html'); }); }));
