@@ -34,6 +34,7 @@ details{margin-bottom:14px}summary{cursor:pointer;padding:8px 0;font-weight:700}
  <div><label for="txt">অথবা লিংক বা পুরো মেসেজ এখানে পেস্ট করুন</label><textarea id="txt" autocapitalize="off" spellcheck="false"></textarea></div>
  <button class="sec" id="bTxt">লিংক বা মেসেজ যাচাই করুন</button>
  <div class="card" id="book"><div class="in"><h2 id="bookH"></h2><div id="bookL"></div></div></div>
+ <div class="card"><div class="in"><h2 id="siteH"></h2><div id="siteL"></div></div></div>
 </section>
 <section id="scan" class="gap" hidden>
  <div id="cam"><video id="v" playsinline muted></video><i></i><p id="hint">QR-টা চৌকোর ভেতরে ধরুন</p></div>
@@ -10153,7 +10154,7 @@ function findAlignmentPattern(matrix, alignmentPatternQuads, topRight, topLeft, 
 const SUF2=new Set("co.in net.in org.in gen.in firm.in ind.in gov.in nic.in ac.in edu.in res.in bank.in mil.in co.uk org.uk com.au com.bd com.sg com.cn com.br".split(" "));
 // যে কেউ বিনা পয়সায় পাতা বানাতে পারে
 const FREE="github.io web.app firebaseapp.com netlify.app vercel.app pages.dev workers.dev blogspot.com wordpress.com weebly.com wixsite.com godaddysites.com glitch.me ngrok.io ngrok-free.app trycloudflare.com r2.dev herokuapp.com onrender.com repl.co replit.app 000webhostapp.com webflow.io framer.app carrd.co tiiny.site my.canva.site amazonaws.com cloudfront.net azurewebsites.net windows.net".split(" ");
-const FREEHOST="docs.google.com forms.gle sites.google.com drive.google.com script.google.com forms.office.com linktr.ee".split(" ");
+const FREEHOST="docs.google.com forms.gle sites.google.com drive.google.com script.google.com forms.office.com linktr.ee github.com raw.githubusercontent.com".split(" ");
 const SHORT=new Set("bit.ly tinyurl.com t.co goo.gl is.gd v.gd ow.ly cutt.ly rb.gy shorturl.at rebrand.ly t.ly tiny.cc s.id buff.ly bl.ink short.io lnkd.in qrco.de qr.io me-qr.com q-r.to scnv.io qrfy.com qr-code.click surl.li shorturl.gg da.gd urlz.fr qrs.ly flowcode.com tny.im lnk.ink clck.ru dub.sh linko.page page.link app.link".split(" "));
 const BADTLD=new Set("xyz top click icu cfd sbs buzz rest monster cyou bond shop live vip loan win work gq ml cf tk ga zip mov quest lol fun pw cam store online site support".split(" "));
 const OFFICIAL=new Set("google.com google.co.in youtube.com youtu.be wikipedia.org whatsapp.com facebook.com instagram.com amazon.in amazon.com flipkart.com paytm.com phonepe.com sbi onlinesbi.com sbicard.com hdfcbank.com icicibank.com axisbank.com kotak.com pnbindia.in irctc.co.in npci.org.in bhimupi.org.in rbi.org.in licindia.in nseindia.com bseindia.com microsoft.com apple.com linkedin.com x.com twitter.com netflix.com jio.com airtel.in myntra.com meesho.com swiggy.com zomato.com uber.com olacabs.com claude.ai".split(" "));
@@ -10236,9 +10237,16 @@ function crc16(s){let c=0xFFFF;for(const x of new TextEncoder().encode(s)){c^=x<
 function query(s){const o={};const q=s.indexOf("?");if(q<0)return o;
   for(const [k,v] of new URLSearchParams(s.slice(q+1)))if(!(k.toLowerCase()in o))o[k.toLowerCase()]=v;return o}
 
+let siteBook=()=>[]; // আপনার চেনা সাইটের তালিকা (ফোনে থাকে)
+const PERSONAL=["wa.me","api.whatsapp.com","chat.whatsapp.com","t.me","telegram.me"];
+const claudePage=u=>u.hostname==="claude.ai"&&/^\/(public|artifacts?|share|code\/artifact)(\/|$)/.test(u.pathname);
+function siteKey(u){const h=u.hostname.toLowerCase().replace(/^www\./,"").replace(/\.$/,"");
+  if(h==="github.com")return h+"/"+(u.pathname.split("/")[1]||"").toLowerCase();
+  if(FREE.includes(h)||FREEHOST.some(d=>under(h,d))||PERSONAL.includes(h)||claudePage(u)||/^s3[.\-]/.test(h)||h==="play.google.com"||h==="apps.apple.com")return h+u.pathname.replace(/\/$/,"")+(h==="play.google.com"?"?id="+(u.searchParams.get("id")||""):"");
+  return h+(u.port?":"+u.port:"")}
 function checkUrl(raw,txt){
   const R={type:"ওয়েবসাইটের লিংক",raw,lv:0,title:"",why:[],facts:[],url:null};
-  const up=(l,w)=>{R.lv=Math.max(R.lv,l);R.why.push([l,w])};
+  let hard=false;const up=(l,w,soft)=>{R.lv=Math.max(R.lv,l);R.why.push([l,w]);if(!soft)hard=true};
   let u;try{u=new URL(txt)}catch(e){R.lv=1;R.title="লিংকটা ঠিকমতো লেখা নয়";R.why=["ঠিকানা ভাঙা বা অসম্পূর্ণ। খুলবেন না।"];return R}
   R.url=u.href;
   const host=u.hostname.toLowerCase().replace(/\.$/,"");const base=baseDomain(host);
@@ -10254,8 +10262,10 @@ function checkUrl(raw,txt){
   if(/(^|\.)xn--/.test(host))up(2,"ঠিকানায় ইংরেজির মতো দেখতে অন্য ভাষার অক্ষর থাকতে পারে। এটা নকল সাইটের পুরনো কৌশল।");
   const gov=isGov(host),bank=isBank(host),free=FREE.find(d=>under(host,d))||FREEHOST.find(d=>under(host,d));
   if(SHORT.has(base)||SHORT.has(host))up(1,"এটা ছোট করা লিংক। শেষে কোন সাইট খুলবে তা এখান থেকে দেখা যায় না।");
-  else if(free)up(1,"এই ঠিকানায় যে কেউ বিনা পয়সায় পাতা বা ফর্ম বানাতে পারে। কে বানিয়েছে না জানলে কোনো তথ্য দেবেন না।");
-  if(["wa.me","api.whatsapp.com","chat.whatsapp.com","t.me","telegram.me"].includes(host))up(1,"এটা অচেনা কারও সঙ্গে চ্যাট বা গ্রুপ খুলবে। চাকরি বা টাকা বাড়ানোর কথা বললে সরে আসুন।");
+  else if(free||claudePage(u)){const gh=host.endsWith(".github.io")?host.slice(0,-10):host==="github.com"?u.pathname.split("/")[1]:"";
+    if(gh)R.facts.push(["কার GitHub-এ আছে",gh]);
+    up(1,gh?"পাতাটা \""+gh+"\" নামের GitHub অ্যাকাউন্টের। ওই অ্যাকাউন্ট ছাড়া এই ঠিকানায় কেউ কিছু রাখতে পারে না। কিন্তু লোকটা কে, সেটা ঠিকানা দেখে প্রমাণ হয় না।":"এই ঠিকানায় যে কেউ বিনা পয়সায় পাতা বা ফর্ম বানাতে পারে। কে বানিয়েছে না জানলে কোনো তথ্য দেবেন না।",true)}
+  if(PERSONAL.includes(host))up(1,"এটা অচেনা কারও সঙ্গে চ্যাট বা গ্রুপ খুলবে। চাকরি বা টাকা বাড়ানোর কথা বললে সরে আসুন।");
   if(host==="play.google.com"||host==="apps.apple.com")up(1,"এটা একটা অ্যাপের পাতা। নামানোর আগে কোম্পানির নাম আর ডাউনলোড সংখ্যা দেখুন।");
   if(u.protocol==="http:")up(1,"লিংকটা http, https নয়। এখানে পাসওয়ার্ড বা কার্ড নম্বর দেবেন না।");
   if(BADTLD.has(host.split(".").pop()))up(1,"ঠিকানার শেষটা ."+host.split(".").pop()+"। এটা সস্তা, তাই ভুয়ো সাইটে খুব দেখা যায়।");
@@ -10268,10 +10278,16 @@ function checkUrl(raw,txt){
   if(R.lv===0){
     if(known)R.why.push([0,gov?"এটা .gov.in বা .nic.in ঠিকানা, যা সরকারি দপ্তরই পায়।":bank?"এটা .bank.in ঠিকানা, যা শুধু RBI-অনুমোদিত ব্যাংকই পায়।":"ঠিকানাটা চেনা আসল সাইটের তালিকায় আছে।"]);
     else if(isEdu(host))R.why.push([0,"এটা শিক্ষা প্রতিষ্ঠানের ঠিকানা (.ac.in, .edu.in বা .res.in)।"]);
-    else up(1,"খারাপ কোনো চিহ্ন পাইনি, কিন্তু সাইটটা আমার চেনা তালিকায় নেই। চেনা জায়গা থেকে পাওয়া হলে তবেই খুলুন।");
+    else up(1,"খারাপ কোনো চিহ্ন পাইনি, কিন্তু সাইটটা আসল কি না তার প্রমাণও নেই। চেনা জায়গা থেকে পাওয়া হলে তবেই খুলুন।",true);
   }
+  const key=siteKey(u),books=siteBook(),mine=books.find(x=>x.key===key);R.key=key;
+  if(R.lv===1&&mine&&!hard){R.lv=0;R.known=true;R.why=[[0,"এই ঠিকানা আপনি নিজে \""+mine.label+"\" নামে চেনা বলে রেখেছেন। ঠিকানা হুবহু মিলেছে।"]]}
+  else if(mine)R.why.push([0,"ঠিকানাটা আপনার চেনা তালিকায় আছে (\""+mine.label+"\"), তবু উপরের কারণটা দেখুন।"]);
+  else if(R.lv===1&&!known){const a=key.split("/")[0],c=books.find(x=>{const b=x.key.split("/")[0];return a!==b&&b.length>=6&&(near(a,b)||leet(a)===leet(b))});
+    if(c)up(2,"ঠিকানাটা আপনার চেনা \""+c.label+"\" ("+c.key+")-এর প্রায় এক, কিন্তু হুবহু এক নয়। নকল হতে পারে।")}
+  R.soft=R.lv===1&&!hard;
   R.why=R.why.sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
-  R.title=R.lv===2?"এই লিংক খুলবেন না":R.lv===1?"লিংকটা দেখে খুলুন":"চেনা সাইটের লিংক";
+  R.title=R.known?"আপনার চেনা: "+mine.label:R.soft?"খারাপ কিছু পাইনি, তবে কার তৈরি তার প্রমাণ নেই":R.lv===2?"এই লিংক খুলবেন না":R.lv===1?"লিংকটা দেখে খুলুন":"চেনা সাইটের লিংক";
   return R}
 
 function analyse(raw){
@@ -10376,7 +10392,8 @@ function applyBook(r,book){
   const n=nm(r.pn),same=n.length>=3&&book.find(x=>nm(x.pn)===n||nm(x.label)===n);
   if(same){r.lv=2;r.changed=true;r.title="নাম এক, কিন্তু UPI ID আলাদা!";r.facts.push(["খাতায় আছে",same.pa]);
     r.why=["\""+same.label+"\" নামে আপনার খাতায় অন্য UPI ID আছে। কেউ আসল QR-এর উপর নিজের QR সেঁটে থাকতে পারে।","দোকানদারকে UPI ID পড়ে শোনান। দোকানের সত্যিই দুটো QR থাকলে, বা একই নামের আলাদা দোকান হলে, নিচে এটাও খাতায় রাখুন।"]}
-  else r.why.unshift("এই UPI ID আপনার খাতায় নেই। এই দোকান আগে খাতায় রেখে থাকলে QR বদলে গেছে, টাকা দেবেন না।");
+  else{r.soft=true;r.title="এই QR কার, তার প্রমাণ নেই"}
+  if(r.soft)r.why.unshift("এই UPI ID আপনার খাতায় নেই। এই দোকান আগে খাতায় রেখে থাকলে QR বদলে গেছে, টাকা দেবেন না।");
   return r}
 
 // ---------- QR পড়া ----------
@@ -10421,16 +10438,25 @@ async function start(){view("scan");const id=++run;$("hint").textContent="QR-ট
     if(Date.now()-t0>9000)$("hint").textContent="পড়া যাচ্ছে না? একটু দূরে নিন, আলো দিন, বা ছবি তুলে গ্যালারি থেকে দিন।";
     await new Promise(r=>setTimeout(r,60))}}
 // ---------- ফল ----------
+siteBook=()=>load(SITES);
 const LV=["সন্দেহজনক কিছু পাইনি","সাবধান","বিপদ"];
 const IC=['<circle cx="27" cy="27" r="24" fill="none" stroke="currentColor" stroke-width="4"/><path d="M15 28l8 8 16-18" fill="none" stroke="currentColor" stroke-width="5"/>','<path d="M27 5L51 48H3z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M27 20v14M27 39v5" stroke="currentColor" stroke-width="5"/>','<path d="M17 3h20l14 14v20L37 51H17L3 37V17z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M18 18l18 18M36 18L18 36" stroke="currentColor" stroke-width="5"/>'];
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 // খাতা শুধু এই ফোনের ব্রাউজারে থাকে
-const KEY="qrcheck.shops";
-function book(){try{const a=JSON.parse(localStorage.getItem(KEY));return Array.isArray(a)?a:[]}catch(e){return[]}}
-function keep(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}}
+const KEY="qrcheck.shops",SITES="qrcheck.sites";
+function load(k){try{const a=JSON.parse(localStorage.getItem(k));return Array.isArray(a)?a:[]}catch(e){return[]}}
+const book=()=>load(KEY);
+function keep(a,k){try{localStorage.setItem(k||KEY,JSON.stringify(a));return true}catch(e){return false}}
 function drawBook(){const a=book();$("bookH").textContent="চেনা দোকানের খাতা ("+a.length+")";const L=$("bookL");L.replaceChildren();
   if(!a.length)L.append(el("p","note","এখনও কিছু নেই। দোকানের QR স্ক্যান করে নাম মিলিয়ে খাতায় রাখুন।"));
-  a.forEach(s=>{const d=el("div","shop"),n=el("div","",s.label);n.append(el("small","",s.pa));const x=el("button","sec","মুছুন");x.setAttribute("aria-label",s.label+" মুছুন");x.onclick=()=>{if(confirm(s.label+" খাতা থেকে মুছব?")){keep(book().filter(q=>q.pa!==s.pa));drawBook()}};d.append(n,x);L.append(d)})}
+  a.forEach(s=>{const d=el("div","shop"),n=el("div","",s.label);n.append(el("small","",s.pa));const x=el("button","sec","মুছুন");x.setAttribute("aria-label",s.label+" মুছুন");x.onclick=()=>{if(confirm(s.label+" খাতা থেকে মুছব?")){keep(book().filter(q=>q.pa!==s.pa));drawBook()}};d.append(n,x);L.append(d)});
+  const S=load(SITES);$("siteH").textContent="চেনা সাইট ও অ্যাপ ("+S.length+")";const M=$("siteL");M.replaceChildren();
+  if(!S.length)M.append(el("p","note","নিজের বা চেনা অ্যাপের লিংক যাচাই করে এখানে রাখুন। পরের বার সবুজ দেখাবে।"));
+  S.forEach(s=>{const d=el("div","shop"),n=el("div","",s.label);n.append(el("small","",s.key));const x=el("button","sec","মুছুন");x.setAttribute("aria-label",s.label+" মুছুন");x.onclick=()=>{if(confirm(s.label+" মুছব?")){keep(load(SITES).filter(q=>q.key!==s.key),SITES);drawBook()}};d.append(n,x);M.append(d)})}
+function siteBox(r,redo){const w=el("div","gap"),l=el("label","","এটা আপনার নিজের বা চেনা কারও হলে একটা নাম দিয়ে রাখুন:"),i=el("input");i.type="text";i.maxLength=60;i.value=r.key.endsWith(".github.io")?r.key.slice(0,-10):"";l.append(i);
+  const b=el("button","pri","আমি চিনি, তালিকায় রাখুন");b.onclick=()=>{const label=i.value.trim();if(!label){i.focus();say("একটা নাম লিখুন।");return}
+    if(keep([...load(SITES).filter(q=>q.key!==r.key),{key:r.key,label}],SITES)){say("");redo()}else say("রাখা গেল না। Chrome-এর Incognito-তে থাকলে সাধারণ ট্যাবে খুলুন।")};
+  w.append(l,el("p","note","এই ঠিকানার সব পাতা চেনা ধরা হবে: "+r.key),b);return w}
 function saveBox(r,redo){const w=el("div","gap"),l=el("label","",r.changed?"দোকানদার এই ID-টাও নিজের বললে খাতায় রাখুন, নাম:":"দোকানদারের সঙ্গে মিলিয়ে থাকলে খাতায় রাখুন, নাম:"),i=el("input");i.type="text";i.value=r.pn||"";i.maxLength=60;l.append(i);
   const b=el("button",r.changed?"sec":"pri","মিলিয়েছি, খাতায় রাখুন");b.onclick=()=>{const label=i.value.trim();if(!label){i.focus();say("দোকানের একটা নাম লিখুন।");return}
     if(r.changed&&!confirm("নতুন ID: "+r.pa+"\n\nদোকানদারকে পড়ে শুনিয়ে মিলিয়েছেন তো?"))return;
@@ -10444,7 +10470,7 @@ function card(text){const r=applyBook(analyse(text),book());if(!r.upi||r.known||
   t.onclick=()=>{r.lv=2;r.noSave=true;r.title="এটা প্রতারণা, থামুন";r.why=["টাকা পেতে কখনও QR স্ক্যান করতে বা UPI PIN দিতে হয় না। এই QR-এ এগোলে টাকা আপনার কাছ থেকে যাবে।","যে এটা পাঠিয়েছে তার সঙ্গে আর কথা বাড়াবেন না। সত্যি টাকা পাঠাতে চাইলে আপনার UPI ID বা নম্বরই যথেষ্ট।"];c.replaceWith(result(text,r))};
   b.append(g,t);c.append(b);return c}
 function result(text,r){const c=el("article","card l"+r.lv),top=el("div","top"),tt=el("div");
-  top.innerHTML='<svg viewBox="0 0 54 54" aria-hidden="true">'+IC[r.lv]+"</svg>";tt.append(el("b","",LV[r.lv]),el("span","",r.title));top.append(tt);
+  top.innerHTML='<svg viewBox="0 0 54 54" aria-hidden="true">'+IC[r.lv]+"</svg>";tt.append(el("b","",r.soft&&r.lv===1?"প্রমাণ নেই":LV[r.lv]),el("span","",r.title));top.append(tt);
   const b=el("div","in"),dl=el("dl","facts");for(const [k,x] of [["কী ধরনের",r.type],...r.facts]){const d=el("div");d.append(el("dt","",k),el("dd","",x));dl.append(d)}
   const ul=el("ul");r.why.forEach(w=>ul.append(el("li","",w)));
   const de=el("details");de.append(el("summary","",r.msg?"পুরো লেখা":"QR-এর পুরো লেখা"),el("pre","",r.raw));if(!r.url&&!r.upi&&!r.msg)de.open=true;
@@ -10452,6 +10478,7 @@ function result(text,r){const c=el("article","card l"+r.lv),top=el("div","top"),
   if(r.url){const u=new URL(r.url),g=el("a","btn sec","Google-এর বিপদ তালিকায় দেখুন");g.href="https://transparencyreport.google.com/safe-browsing/search?url="+encodeURIComponent(u.origin+u.pathname);g.target="_blank";g.rel="noopener noreferrer";acts.append(g,el("p","note","এই বোতাম টিপলে শুধু লিংকের ঠিকানাটা Google-এ যায়। Google কিছু না পেলেও নতুন ভুয়ো সাইট হতে পারে।"));
     if(r.lv<2){const o=el("button","sec",r.lv?"বুঝেছি, তবু খুলব":"লিংক খুলুন");o.onclick=()=>{if(r.lv&&!confirm("খুলবে: "+u.hostname+"\n\nOTP, PIN বা কার্ড নম্বর দেবেন না। খুলব?"))return;window.open(r.url,"_blank","noopener,noreferrer")};acts.append(o)}}
   if(r.upi&&r.lv<2)acts.append(el("p","note","নাম ঠিক মনে হলে নিজের UPI অ্যাপ খুলে QR-টা স্ক্যান করে টাকা দিন।"));
+  if(r.soft&&r.key&&!r.msg&&!r.upi)acts.append(siteBox(r,()=>c.replaceWith(card(text))));
   if(r.upi&&r.pa&&!r.known&&!r.noSave&&(r.lv<2||r.changed))acts.append(saveBox(r,()=>c.replaceWith(card(text))));
   if(r.lv===2)acts.append(el("p","","টাকা চলে গিয়ে থাকলে দেরি না করে 1930 নম্বরে ফোন করুন (সাইবার প্রতারণার সরকারি নম্বর)।"));
   b.append(acts);c.append(top,b);return c}
